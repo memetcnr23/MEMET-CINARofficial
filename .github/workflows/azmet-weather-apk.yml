@@ -1,0 +1,73 @@
+name: AzMet Weather V28 Android APK
+
+on:
+  push:
+    branches:
+      - azmet-weather-v28-apk
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Download Android widget source
+        run: |
+          mkdir -p /tmp/azmet
+          curl --fail --location --retry 3 "https://cnr-os.vercel.app/downloads/AzMet_Weather_Android_V28_Project.zip" -o /tmp/azmet/source.zip
+          unzip -q /tmp/azmet/source.zip -d /tmp/azmet
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        working-directory: /tmp/azmet/AzMet_Android_Widgets
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Prepare APK
+        run: |
+          mkdir -p dist
+          cp /tmp/azmet/AzMet_Android_Widgets/app/build/outputs/apk/debug/app-debug.apk dist/azmet-weather-v28.apk
+          test -s dist/azmet-weather-v28.apk
+          ls -lh dist/azmet-weather-v28.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azmet-weather-v28-apk
+          path: dist/azmet-weather-v28.apk
+          if-no-files-found: error
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: azmet-weather-v28
+          name: AzMet Weather V28 Android
+          body: |
+            AzMet Weather V28 Android application with home-screen weather, clock and quick-access widgets.
+            Debug-signed APK for direct installation.
+          files: dist/azmet-weather-v28.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
