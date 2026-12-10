@@ -45,6 +45,12 @@ jobs:
           p = Path("/tmp/azmet-v29/AzMet_Android_Widgets/app/src/main/res/values/strings.xml")
           s = p.read_text(encoding="utf-8")
           s = s.replace("40 canlı ana ekran widget'ı", "40 canlı ana ekran widget sistemi")
+          additions = """
+          <string name="weather_widget_description">Canlı hava durumu ve meteorolojik ölçümler.</string>
+          <string name="clock_widget_description">AzMet tasarımlı dijital saat ve tarih.</string>
+          <string name="quick_widget_description">Hava, radar, deprem ve CNR Müzik TV kısayolları.</string>
+          """
+          s = s.replace("</resources>", additions + "\\n</resources>")
           p.write_text(s, encoding="utf-8")
           PY
 
