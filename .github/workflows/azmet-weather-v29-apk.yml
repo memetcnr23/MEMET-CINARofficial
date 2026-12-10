@@ -40,6 +40,13 @@ jobs:
           unzip -q /tmp/azmet-v29/source.zip -d /tmp/azmet-v29
           test -f /tmp/azmet-v29/AzMet_Android_Widgets/app/src/main/AndroidManifest.xml
           grep -q 'versionCode = 29' /tmp/azmet-v29/AzMet_Android_Widgets/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("/tmp/azmet-v29/AzMet_Android_Widgets/app/src/main/res/values/strings.xml")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("40 canlı ana ekran widget'ı", "40 canlı ana ekran widget sistemi")
+          p.write_text(s, encoding="utf-8")
+          PY
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
