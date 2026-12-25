@@ -1130,3 +1130,46 @@ body{background:#08090d;font-family:Inter,Arial,sans-serif;}
  .section-title-row h2{font-size:24px!important;}
  .mobile-dock{padding-bottom:env(safe-area-inset-bottom)!important;}
 }
+
+
+/* AZMET TV® — brand system, on-air identity and broadcast transitions */
+:root{--azmet-red:#f20d1c;--azmet-red-hot:#ff2837;--azmet-deep:#100207;--azmet-steel:#d9dce2;--cnr-accent:var(--azmet-red)}
+.tv-app{background:radial-gradient(ellipse at 78% -12%,rgba(242,13,28,.19),transparent 37%),radial-gradient(ellipse at 0 60%,rgba(126,0,14,.12),transparent 38%),#050507!important}
+.top-header{border-bottom:1px solid rgba(242,13,28,.48)!important;background:linear-gradient(100deg,#050507 0%,#160307 46%,#070609 100%)!important;box-shadow:0 12px 38px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.035) inset!important}
+.brand-lockup img{width:258px!important;height:82px!important;max-width:100%;object-fit:contain!important;object-position:left center!important;filter:drop-shadow(0 0 13px rgba(255,20,35,.28))!important}
+.brand-lockup span{color:#c8c4c7!important;letter-spacing:1.9px!important}
+.header-icon:hover{border-color:rgba(255,34,49,.75)!important;box-shadow:0 0 18px rgba(242,13,28,.22)!important}
+.nav-link.active{background:linear-gradient(90deg,rgba(242,13,28,.24),rgba(112,0,14,.08))!important;border-left-color:#ff2435!important;box-shadow:inset 2px 0 0 #ff2435!important}
+.hero-tag,.hero-play,.control-live{background:linear-gradient(110deg,#ff1b2d,#9d0014)!important}
+.section-title-row .eyebrow,.eyebrow{color:#ff6876!important}
+.live-channel-bug.azmet-channel-bug{top:clamp(14px,4%,42px)!important;left:clamp(12px,2.2%,28px)!important;width:clamp(42px,6.2%,78px)!important;aspect-ratio:3/4!important;overflow:visible!important;filter:drop-shadow(0 4px 13px rgba(0,0,0,.68)) drop-shadow(0 0 10px rgba(255,18,31,.24))!important}
+.azmet-fragment-mark{position:relative;width:100%;height:100%;aspect-ratio:3/4;isolation:isolate;filter:drop-shadow(0 2px 7px rgba(0,0,0,.45))}
+.azmet-fragment-mark span{position:absolute;left:calc(var(--azmet-col)*25%);top:calc(var(--azmet-row)*20%);width:25%;height:20%;display:block;background-image:url('/azmet-symbol.webp');background-repeat:no-repeat;background-size:400% 500%;background-position:calc(var(--azmet-col)*33.333333%) calc(var(--azmet-row)*25%);opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);transform-origin:center;animation:azmetFragmentLoop 27.8s cubic-bezier(.2,.75,.2,1) infinite;animation-delay:calc(var(--azmet-order)*8ms);will-change:transform,opacity,filter}
+@keyframes azmetFragmentLoop{0%,35.9%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}39.9%{opacity:0;transform:translate3d(var(--azmet-dx),var(--azmet-dy),0) rotate(var(--azmet-rotation)) scale(.58);filter:blur(2px)}40%,58.2%{opacity:0;transform:translate3d(var(--azmet-dx),var(--azmet-dy),0) rotate(var(--azmet-rotation)) scale(.58);filter:blur(2px)}62.7%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}}
+.cnr-video-transition{z-index:5!important;overflow:hidden!important;backdrop-filter:none!important;background:radial-gradient(ellipse at 50% 50%,rgba(7,7,10,.2),rgba(0,0,0,.88)),linear-gradient(120deg,rgba(11,0,3,.96),rgba(20,0,5,.96))!important;opacity:0!important;visibility:hidden!important;transition:opacity .18s ease,visibility .18s ease!important}
+.cnr-video-transition::before{content:"";position:absolute;inset:-25% -45%;background:linear-gradient(112deg,transparent 0 37%,rgba(255,255,255,.92) 37.4% 38.1%,transparent 38.6% 43%,#f20d1c 43.4% 54%,rgba(110,0,11,.97) 54.4% 61%,transparent 61.5% 100%),linear-gradient(112deg,transparent 0 18%,rgba(242,13,28,.88) 18.4% 24%,transparent 24.5% 100%);transform:translateX(-130%) skewX(-10deg);opacity:0}
+.cnr-video-transition::after{content:"";position:absolute;left:50%;top:50%;width:clamp(58px,9vw,128px);aspect-ratio:3/4;transform:translate(-50%,-50%) scale(.72) rotate(-12deg);opacity:0;background:url('/azmet-symbol.webp') center/contain no-repeat;filter:drop-shadow(0 0 24px rgba(255,22,34,.75))}
+.cnr-video-transition.is-active{opacity:1!important;visibility:visible!important}
+.cnr-video-transition.is-active::before{animation:azmetTvWipe .98s cubic-bezier(.72,0,.22,1) both}
+.cnr-video-transition.is-active::after{animation:azmetStingerMark .98s ease both}
+@keyframes azmetTvWipe{0%{transform:translateX(-130%) skewX(-10deg);opacity:0}18%{opacity:1}62%{transform:translateX(0) skewX(-10deg);opacity:1}100%{transform:translateX(130%) skewX(-10deg);opacity:0}}
+@keyframes azmetStingerMark{0%,12%{opacity:0;transform:translate(-50%,-50%) scale(.72) rotate(-12deg)}35%,62%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.14) rotate(8deg)}}
+.cnr-lower-third{border:1px solid rgba(255,255,255,.2)!important;border-left:3px solid #f20d1c!important;border-radius:3px!important;background:linear-gradient(100deg,rgba(9,9,13,.97),rgba(27,5,10,.95) 58%,rgba(9,9,13,.96))!important;box-shadow:0 13px 42px rgba(0,0,0,.58),0 0 22px rgba(242,13,28,.12),inset 0 1px rgba(255,255,255,.08)!important;clip-path:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,12px 100%,0 calc(100% - 12px))!important}
+.cnr-lower-third.show{animation:azmetBandOpen .72s cubic-bezier(.16,.84,.24,1) both!important}
+.cnr-lower-third:not(.show){animation:azmetBandClose .48s cubic-bezier(.7,0,.84,0) both!important}
+@keyframes azmetBandOpen{0%{opacity:0;transform:translate3d(-44px,14px,0) scale(.94);clip-path:inset(0 100% 0 0)}62%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:1;transform:translate3d(0,0,0) scale(1);clip-path:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,12px 100%,0 calc(100% - 12px))}}
+@keyframes azmetBandClose{0%{opacity:1;transform:translate3d(0,0,0) scale(1);clip-path:inset(0 0 0 0)}100%{opacity:0;transform:translate3d(34px,6px,0) scale(.96);clip-path:inset(0 0 0 100%)}}
+.cnr-lt-logo.azmet-lt-logo{flex:0 0 clamp(62px,7vw,86px)!important;padding:6px 9px!important;background:linear-gradient(150deg,rgba(242,13,28,.23),rgba(255,255,255,.035))!important}
+.cnr-lt-logo.azmet-lt-logo img{width:100%!important;height:100%!important;max-width:62px!important;max-height:68px!important;object-fit:contain!important;filter:drop-shadow(0 1px 6px rgba(255,20,30,.32))!important}
+.azmet-lt-signal{position:absolute;right:5px;top:7px;width:5px;height:5px;border-radius:50%;background:#ff2435;box-shadow:0 0 9px #ff2435;animation:livePulse 1.15s infinite}
+.cnr-lt-logo-frame,.cnr-lt-logo-glint{display:none!important}
+.cnr-lt-divider{background:linear-gradient(180deg,transparent,#f20d1c 18%,#ff7780 50%,#a40018 82%,transparent)!important}
+.cnr-lt-kicker{color:#ff6876!important;letter-spacing:1.4px!important}
+.cnr-lt-artist{font-family:var(--display)!important;letter-spacing:.5px!important}
+.cnr-lt-edge{background:#f20d1c!important;box-shadow:0 0 14px rgba(242,13,28,.5)!important}
+.cnr-live-ticker{border-left-color:#f20d1c!important;background:linear-gradient(90deg,rgba(9,7,10,.97),rgba(30,4,9,.9))!important}
+.cnr-live-ticker-label{background:linear-gradient(110deg,#ff1d2f,#a60018)!important}
+.site-footer{border-top-color:rgba(242,13,28,.25)!important}
+.mobile-dock .dock-link.active .dock-icon{color:#ff4b5c!important;background:rgba(242,13,28,.17)!important}
+@media(max-width:720px){.brand-lockup img{width:160px!important;height:54px!important}.live-channel-bug.azmet-channel-bug{top:12px!important;left:9px!important;width:clamp(38px,12%,62px)!important}.cnr-lt-logo.azmet-lt-logo{flex-basis:58px!important;padding:4px 6px!important}.cnr-lt-logo.azmet-lt-logo img{max-width:44px!important;max-height:48px!important}.cnr-lt-band{min-width:0!important;padding:7px 9px!important}.cnr-lower-third{min-height:60px!important;bottom:48px!important}.cnr-lt-kicker{font-size:7px!important;letter-spacing:.8px!important}.cnr-lt-artist{font-size:11px!important}.cnr-lt-track{font-size:9px!important}}
+@media(prefers-reduced-motion:reduce){.azmet-fragment-mark span{animation:none!important}.cnr-video-transition.is-active::before,.cnr-video-transition.is-active::after{animation:none!important}.cnr-lower-third.show,.cnr-lower-third:not(.show){animation:none!important}}

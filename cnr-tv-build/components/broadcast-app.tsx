@@ -93,7 +93,9 @@ declare global {
   }
 }
 
-const LOGO = "https://d2ol7oe51mr4n9.cloudfront.net/user_3BSfttb3qRIKdXTZL8MopavFapy/c5d31ee2-237c-4735-9fe0-5fc7f7d2232d.png";
+const LOGO = "/azmet-tv-logo.webp";
+const SYMBOL_LOGO = "/azmet-symbol.webp";
+const BRAND_NAME = "AzMet TV®";
 const HLS_STREAM = process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
 // Default: HLS per-clip when available, YouTube embed fallback otherwise.
 // Set NEXT_PUBLIC_CNR_PLAYER_MODE=hls to enforce HLS-only mode.
@@ -119,9 +121,9 @@ function LayersIcon(props: React.ComponentProps<typeof Activity>) { return <Acti
 
 const categoryNames = ["Tümü", "Türkçe Pop", "Rap & Trap", "Pop & Dans", "K-Pop", "Global Pop", "Türkçe Rock & Arabesk", "Akustik", "Efkar", "Top 20"];
 const programNames = [
-  { title: "CNR Station Deck", subtitle: "Gün boyu müzik kuşağı", time: "Kesintisiz", category: "Türkçe Pop", tone: "red" },
+  { title: "AzMet Station Deck", subtitle: "Gün boyu müzik kuşağı", time: "Kesintisiz", category: "Türkçe Pop", tone: "red" },
   { title: "Türkçe Pop Hits", subtitle: "En sevilen klipler", time: "14:00", category: "Türkçe Pop", tone: "pink" },
-  { title: "CNR Top 20", subtitle: "Haftanın listesi", time: "16:00", category: "Top 20", tone: "gold" },
+  { title: "AzMet Top 20", subtitle: "Haftanın listesi", time: "16:00", category: "Top 20", tone: "gold" },
   { title: "Yeni Çıkanlar", subtitle: "Klip prömiyerleri", time: "18:00", category: "Pop & Dans", tone: "violet" },
   { title: "K-Pop Zone", subtitle: "Kore pop müziği ve klipleri", time: "19:00", category: "K-Pop", tone: "violet" },
   { title: "Global Music", subtitle: "Dünyadan müzik videoları", time: "21:00", category: "Global Pop", tone: "blue" },
@@ -177,17 +179,37 @@ function pageTitle(path: string) {
   if (match) return match.label;
   if (path.startsWith("/sanatci/")) return "Sanatçı Profili";
   const legalTitles: Record<string,string> = { "/gizlilik-politikasi":"Gizlilik Politikası", "/cerez-politikasi":"Çerez Politikası", "/kullanim-kosullari":"Kullanım Koşulları", "/reklam-ve-gelir":"Reklam & Gelir" };
-  return legalTitles[path] || "CNR Müzik TV";
+  return legalTitles[path] || "AzMet TV";
 }
 function getProgramName(category: string) {
-  if (category === "Rap & Trap") return "CNR Rap & Trap";
+  if (category === "Rap & Trap") return "AzMet Rap & Trap";
   if (category === "Pop & Dans") return "Pop & Dans";
   if (category === "K-Pop") return "K-Pop Zone";
   if (category === "Global Pop") return "Global Music";
   if (category === "Türkçe Rock & Arabesk") return "Türkçe Rock & Arabesk";
   if (category === "Akustik") return "Akustik Sahne";
   if (category === "Efkar") return "Efkar Gecesi";
-  return category === "Top 20" ? "CNR Top 20" : "Türkçe Pop Hits";
+  return category === "Top 20" ? "AzMet Top 20" : "Türkçe Pop Hits";
+}
+
+
+function AzMetFragmentMark() {
+  return (
+    <div className="azmet-fragment-mark" role="img" aria-label="AzMet TV sembolü">
+      {Array.from({ length: 20 }, (_, index) => {
+        const col = index % 4;
+        const row = Math.floor(index / 4);
+        const dx = ((index * 29) % 116) - 58;
+        const dy = ((index * 43) % 126) - 63;
+        const rotation = ((index * 17) % 96) - 48;
+        return <span key={index} style={{
+          "--azmet-col": col, "--azmet-row": row, "--azmet-order": index,
+          "--azmet-dx": dx + "px", "--azmet-dy": dy + "px",
+          "--azmet-rotation": rotation + "deg"
+        } as CSSProperties} />;
+      })}
+    </div>
+  );
 }
 
 export default function BroadcastApp() {
@@ -903,7 +925,7 @@ export default function BroadcastApp() {
 
   const sharePage = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "CNR Müzik TV", text: "CNR Müzik TV — Türkiye'nin müzik televizyonu", url: location.href });
+      if (navigator.share) await navigator.share({ title: "AzMet TV", text: "AzMet TV — Türkiye'nin müzik televizyonu", url: location.href });
       else {
         await navigator.clipboard.writeText(location.href);
         notify("Sayfa bağlantısı kopyalandı.");
@@ -960,11 +982,11 @@ export default function BroadcastApp() {
 
   if (pathname === "/canli-yayin") {
     content = <>
-      {pageHeading("CNR MÜZİK TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
+      {pageHeading("AZMET TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
       <section className="live-broadcast-layout">
         <div className="live-primary">
           <div className="live-screen">
-            <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">CNR MÜZİK TV · HD</span></div>
+            <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div className="special-day-bug cnr-permanent-flag" aria-label="Atatürk 10 Kasım animasyonu">
               <img
                 src="https://media.giphy.com/media/Sqs3q0jJuafiJ6FAUn/giphy.gif"
@@ -974,33 +996,25 @@ export default function BroadcastApp() {
             </div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => setPlayerPlaying(true)} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} /> : <div id="cnr-live-player" className="youtube-video-host" />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
-            {(!current || (Boolean(catalogError) && !playerPlaying)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>YAKINDA YAYINDAYIZ</b><span>CNR Müzik TV yayın akışı hazırlanıyor.</span><small>Klipler yeniden yüklendiğinde yayın otomatik başlayacak.</small><strong>ÇOK YAKINDA · CNR MÜZİK TV</strong></div>}
-            <div className="live-channel-bug" aria-label="CNR Müzik TV kanal logosu">
-              <div className="cnr-logo-effects">
-                <Image src={LOGO} alt="CNR Müzik TV" width={164} height={55} unoptimized />
-                <span className="cnr-logo-metallic-shine" aria-hidden="true" />
-                <div className="cnr-logo-snowfield" aria-hidden="true">
-                  {Array.from({ length: 16 }, (_, index) => <i key={index} className={index % 4 === 0 ? "flake" : "snow-dot"} style={{ "--x": ((index * 31) % 96) + "%", "--s": (index % 4 === 0 ? 7 + (index % 3) * 2 : 2 + (index % 2)) + "px", "--d": (4.8 + (index % 5) * 1.1) + "s", "--delay": "-" + ((index * 0.83) % 9) + "s", "--drift": ((index % 2 ? 1 : -1) * (4 + (index % 4) * 2)) + "px" } as CSSProperties} />)}
-                </div>
-                
-              </div>
+            {(!current || (Boolean(catalogError) && !playerPlaying)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>YAKINDA YAYINDAYIZ</b><span>AzMet TV yayın akışı hazırlanıyor.</span><small>Klipler yeniden yüklendiğinde yayın otomatik başlayacak.</small><strong>ÇOK YAKINDA · AZMET TV</strong></div>}
+            <div className="live-channel-bug azmet-channel-bug" aria-label="AzMet TV kanal sembolü">
+              <AzMetFragmentMark />
             </div>
             {current && !playerPlaying && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
             <div className="screen-bottom"><span>● {currentHlsUrl ? "CNR HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
-              <span className="cnr-live-ticker-label"><i /> CNR MÜZİK TV</span>
+              <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
             <div className={"cnr-lower-third " + (lowerActive ? "show" : "")} key={lowerKey} aria-live="polite">
-              <div className="cnr-lt-logo">
-                <span className="cnr-lt-logo-frame" aria-hidden="true" />
-                <Image src={LOGO} alt="CNR Müzik TV" width={300} height={100} unoptimized />
-                <span className="cnr-lt-logo-glint" aria-hidden="true" />
+              <div className="cnr-lt-logo azmet-lt-logo">
+                <Image src={SYMBOL_LOGO} alt="AzMet TV yazısız sembolü" width={86} height={116} unoptimized />
+                <span className="azmet-lt-signal" aria-hidden="true" />
               </div>
               <div className="cnr-lt-divider" aria-hidden="true" />
               <div className="cnr-lt-band">
-                <span className="cnr-lt-kicker"><i /> CNR MUSIC PREMIERE <em>·</em> ON AIR</span>
-                <b className="cnr-lt-artist">{current?.artist || "CNR Müzik TV"}</b>
+                <span className="cnr-lt-kicker"><i /> AZMET MUSIC PREMIERE <em>·</em> ON AIR</span>
+                <b className="cnr-lt-artist">{current?.artist || "AzMet TV"}</b>
                 <span className="cnr-lt-track">{current?.title || "Müzik Kuşağı"}</span>
               </div>
               <div className="cnr-lt-equalizer" aria-hidden="true">
@@ -1035,7 +1049,7 @@ export default function BroadcastApp() {
   } else if (pathname === "/yayin-akisi") {
     const upcoming = nowPlaying?.upcoming || [];
     content = <>
-      {pageHeading("PROGRAMLAMA", "Yayın Akışı", "CNR Müzik TV ekranlarında sırada ne var? Ortak yayın çizelgesi tüm cihazlarda aynıdır.")}
+      {pageHeading("PROGRAMLAMA", "Yayın Akışı", "AzMet TV ekranlarında sırada ne var? Ortak yayın çizelgesi tüm cihazlarda aynıdır.")}
       <div className="schedule-toolbar">
         <div className="segmented-tabs">{["Bugün", "Yarın", "Bu Hafta"].map((tab) => <button key={tab} className={scheduleTab === tab ? "selected" : ""} onClick={() => setScheduleTab(tab)}>{tab}</button>)}</div>
         <span className="timezone"><Clock3 size={15} /> Türkiye saati · {h}</span>
@@ -1044,12 +1058,12 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/programlar") {
     content = <>
-      {pageHeading("CNR PROGRAMLARI", "Programlar", "Müziğin farklı renklerini bir araya getiren CNR Müzik TV kuşakları.")}
+      {pageHeading("CNR PROGRAMLARI", "Programlar", "Müziğin farklı renklerini bir araya getiren AzMet TV kuşakları.")}
       <div className="program-grid">{programNames.map((program, i) => <article className={"program-card tone-" + program.tone} key={program.title}><div className="program-art"><span>{String(i + 1).padStart(2, "0")}</span><div className="program-symbol">{i === 0 ? <Radio /> : i === 1 ? <Mic2 /> : i === 2 ? <Trophy /> : i === 3 ? <Sparkles /> : i === 4 ? <Heart /> : <Guitar />}</div><b>{program.title}</b></div><div className="program-info"><div><b>{program.title}</b><small>{program.subtitle}</small></div><span>{program.time}</span></div><button onClick={() => router.push("/yayin-akisi")}>Yayın akışını gör <ChevronRight size={15} /></button></article>)}</div>
     </>;
   } else if (pathname === "/muzik-listeleri") {
     content = <>
-      {pageHeading("MÜZİK KEŞFİ", "Müzik Listeleri", "Tarzını seç, CNR Müzik TV seçkisinde yeni favorilerini keşfet.")}
+      {pageHeading("MÜZİK KEŞFİ", "Müzik Listeleri", "Tarzını seç, AzMet TV seçkisinde yeni favorilerini keşfet.")}
       <div className="filter-chips">{categoryNames.map((name) => <button key={name} className={selectedCategory === name ? "active" : ""} onClick={() => setSelectedCategory(name)}>{name}</button>)}</div>
       <div className="list-feature"><div className="list-feature-copy"><span className="eyebrow">HAFTANIN SEÇKİSİ</span><h2>CNR TOP 20</h2><p>Bu haftanın öne çıkan müzik videoları ve yeni keşifler.</p><button onClick={() => { setSelectedCategory("Top 20"); router.push("/klip-arsivi"); }}>Listeyi keşfet <ArrowUpRight size={16} /></button></div><div className="list-feature-visual"><Trophy size={72} /><strong>TOP<br />20</strong></div></div>
       <div className="section-title-row"><div><span className="eyebrow">GÜNCEL SEÇKİ</span><h2>{selectedCategory === "Tümü" ? "Öne Çıkan Klipler" : selectedCategory}</h2></div><span className="result-count">{filteredClips.length} KLİP</span></div>
@@ -1057,7 +1071,7 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/sanatcilar") {
     content = <>
-      {pageHeading("ARTIST DIRECTORY", "Sanatçılar", "CNR Müzik TV kataloğundaki sanatçılar. İsim, tarz veya müzik türüyle ara.")}
+      {pageHeading("ARTIST DIRECTORY", "Sanatçılar", "AzMet TV kataloğundaki sanatçılar. İsim, tarz veya müzik türüyle ara.")}
       <div className="artist-directory-search"><Search size={18} /><input value={directorySearch} onChange={(e) => setDirectorySearch(e.target.value)} placeholder="Sanatçı ara: Tarkan, pop, rap..." /><span>{visibleArtists.length} SONUÇ</span></div>
       <div className="artist-trust-note"><BadgeCheck size={16} /> Kırmızı tik yalnızca CNR tarafından onaylanan profillerde gösterilir.</div>
       {visibleArtists.length ? <div className="artist-grid">{visibleArtists.map(renderArtistCard)}</div> : <div className="empty-state"><Users size={32} /><b>{directorySearch ? "Eşleşen sanatçı bulunamadı" : "Sanatçı dizini yükleniyor"}</b><span>{artistError || "Sanatçı isimlerini aramak için arama alanını kullan."}</span><button onClick={() => setDirectorySearch("")}>Filtreyi temizle</button></div>}
@@ -1065,7 +1079,7 @@ export default function BroadcastApp() {
   } else if (pathname.startsWith("/sanatci/")) {
     const artistName = artistDetail?.name || activeArtistSlug.replace(/-/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("tr-TR"));
     content = <>
-      {pageHeading("ARTIST PROFILE", artistName || "Sanatçı Profili", artistDetail?.genre || "CNR Müzik TV sanatçı profili")}
+      {pageHeading("ARTIST PROFILE", artistName || "Sanatçı Profili", artistDetail?.genre || "AzMet TV sanatçı profili")}
       {artistDetail ? <>
         <section className="artist-profile">
           <div className="artist-profile-cover">{artistDetail.cover_url ? <Image src={artistDetail.cover_url} alt="" fill unoptimized /> : current && <Image src={thumb(current.id, "maxresdefault")} alt="" fill unoptimized />}</div>
@@ -1074,7 +1088,7 @@ export default function BroadcastApp() {
             <div>
               {artistDetail.is_verified && <span className="verified"><BadgeCheck size={15} /> CNR TARAFINDAN DOĞRULANDI</span>}
               <h2>{artistDetail.name}{artistDetail.is_verified && <BadgeCheck className="artist-red-check profile-check" size={24} aria-label="Doğrulanmış sanatçı" />}</h2>
-              <p>{artistDetail.genre || "Sanatçı"} · CNR Müzik TV</p>
+              <p>{artistDetail.genre || "Sanatçı"} · AzMet TV</p>
               <div className="artist-stats"><span><b>{clips.filter((clip) => clip.artist.toLocaleLowerCase("tr-TR") === artistDetail.name.toLocaleLowerCase("tr-TR")).length}</b>Yayın kataloğunda</span><span><b>CNR</b>Sanatçı dizini</span></div>
             </div>
             <button onClick={sharePage}><Share2 size={16} /> Paylaş</button>
@@ -1104,7 +1118,7 @@ export default function BroadcastApp() {
     let todayVisits = 0;
     try { const saved = JSON.parse(localStorage.getItem("cnr-tv-analytics-v1") || "{}"); todayVisits = Number(saved.days?.[dayKey] || 0); } catch {}
     content = <>
-      {pageHeading("CNR DATA CENTER", "İstatistik Merkezi", "CNR Müzik TV platformunun bu tarayıcıda ölçülen kullanım verileri.")}
+      {pageHeading("CNR DATA CENTER", "İstatistik Merkezi", "AzMet TV platformunun bu tarayıcıda ölçülen kullanım verileri.")}
       <div className="stats-live-strip"><span><i /> VERİ AKIŞI AKTİF</span><small>Son güncelleme: {clock.toLocaleTimeString("tr-TR")}</small></div>
       <div className="stats-grid">
         <article className="stats-card stats-primary"><span>TOPLAM ZİYARET</span><b>{localVisitTotal.toLocaleString("tr-TR")}</b><small>Bu tarayıcıda kaydedilen toplam sayfa ziyareti</small><Activity /></article>
@@ -1158,11 +1172,11 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/iletisim") {
     content = <>
-      {pageHeading("CNR İLETİŞİM", "İletişim / İstek Hattı", "Şarkı isteğini, selamını veya mesajını CNR Müzik TV'ye iletmek için formu doldur.") }
+      {pageHeading("CNR İLETİŞİM", "İletişim / İstek Hattı", "Şarkı isteğini, selamını veya mesajını AzMet TV'ye iletmek için formu doldur.") }
       <section className="contact-layout">
         <form className="contact-request-card" onSubmit={(event) => {
           event.preventDefault();
-          const message = ["CNR MÜZİK TV ŞARKI İSTEĞİ", "Ad Soyad: " + requestName, "Telefon: " + (requestPhone || "Belirtilmedi"), "Şarkı / Sanatçı: " + requestSong, "Mesaj: " + (requestMessage || "—")].join("\\n");
+          const message = ["AZMET TV ŞARKI İSTEĞİ", "Ad Soyad: " + requestName, "Telefon: " + (requestPhone || "Belirtilmedi"), "Şarkı / Sanatçı: " + requestSong, "Mesaj: " + (requestMessage || "—")].join("\\n");
           void navigator.clipboard?.writeText(message).then(() => notify("İstek metni kopyalandı. Resmî iletişim kanalından iletebilirsin.")).catch(() => notify("İstek metni kopyalanamadı; alanları kontrol edip tekrar dene."));
         }}>
           <h2><Music2 /> Şarkı İsteği Formu</h2>
@@ -1174,33 +1188,33 @@ export default function BroadcastApp() {
           <p className="contact-form-note">Form, isteğini düzenli bir mesaj olarak hazırlar. Gönderim için CNR'nin resmî iletişim kanallarını kullan.</p>
         </form>
         <aside className="contact-side">
-          <section className="contact-info-card"><h2><Radio /> CNR Müzik TV</h2><div className="contact-studio-art"><span>ON AIR</span><b>CANLI MÜZİK YAYINI</b></div><p>Canlı yayını izlemek ve yayın akışını takip etmek için:</p><Link href="/canli-yayin" className="contact-live-link"><Radio size={17}/> CANLI YAYINA KATIL</Link></section>
+          <section className="contact-info-card"><h2><Radio /> AzMet TV</h2><div className="contact-studio-art"><span>ON AIR</span><b>CANLI MÜZİK YAYINI</b></div><p>Canlı yayını izlemek ve yayın akışını takip etmek için:</p><Link href="/canli-yayin" className="contact-live-link"><Radio size={17}/> CANLI YAYINA KATIL</Link></section>
           <section className="contact-info-card"><h2><Users /> Bizi Takip Edin</h2><div className="contact-social-links"><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer">Instagram</a><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer">YouTube</a><a href="https://open.spotify.com" target="_blank" rel="noreferrer">Spotify</a></div><small>@memetcinarofficial · @memetcinar444</small></section>
-          <section className="contact-info-card"><h2><Info /> İletişim Bilgisi</h2><p>CNR Müzik TV ile ilgili yayın, iş birliği ve içerik taleplerini resmî sosyal medya hesapları üzerinden iletebilirsin.</p></section>
+          <section className="contact-info-card"><h2><Info /> İletişim Bilgisi</h2><p>AzMet TV ile ilgili yayın, iş birliği ve içerik taleplerini resmî sosyal medya hesapları üzerinden iletebilirsin.</p></section>
         </aside>
       </section>
     </>;
   } else if (pathname === "/hakkimizda") {
     content = <>
       {pageHeading("OUR STORY", "Hakkımızda", "Müziğin ekranla buluştuğu yer.")}
-      <div className="about-hero"><Image src={LOGO} alt="CNR Müzik TV" width={340} height={116} unoptimized /><h2>Türkiye'nin Müzik Televizyonu</h2><p>CNR Müzik TV; müzik, eğlence ve sanat dünyasını 7/24 tek ekranda buluşturmayı hedefleyen dijital müzik kanalıdır. Yerli ve ulusal sanatçılara, yeni yeteneklere ve müzik kültürüne destek olmayı amaçlar.</p></div>
+      <div className="about-hero"><Image src={LOGO} alt="AzMet TV" width={340} height={116} unoptimized /><h2>Türkiye'nin Müzik Televizyonu</h2><p>AzMet TV; müzik, eğlence ve sanat dünyasını 7/24 tek ekranda buluşturmayı hedefleyen dijital müzik kanalıdır. Yerli ve ulusal sanatçılara, yeni yeteneklere ve müzik kültürüne destek olmayı amaçlar.</p></div>
       <div className="about-metrics"><div><Radio /><b>7/24</b><span>Yayın hedefi</span></div><div><MonitorPlay /><b>{clips.length || "—"}</b><span>Klip kataloğu</span></div><div><Users /><b>CNR</b><span>Müzik Yapım</span></div><div><Signal /><b>Türkiye</b><span>Dijital yayın</span></div></div>
     </>;
   } else if (pathname === "/gizlilik-politikasi") {
     content = <>
-      {pageHeading("CNR MÜZİK TV · ŞEFFAFLIK", "Gizlilik Politikası", "Kişisel verilerin ve hesap bilgilerinin kullanımı hakkında.") }
+      {pageHeading("AZMET TV · ŞEFFAFLIK", "Gizlilik Politikası", "Kişisel verilerin ve hesap bilgilerinin kullanımı hakkında.") }
       <section className="legal-page">
         <p className="legal-updated">SON GÜNCELLEME: 13 KASIM 2026</p>
         <h2>1. Hangi bilgileri kullanıyoruz?</h2><p>Üyelik oluşturduğunda e-posta adresin, hesap bilgilerin ve profilinde paylaşmayı seçtiğin bilgiler işlenebilir. Siteyi çalıştırmak, güvenliği sağlamak ve hataları gidermek için temel teknik kayıtlar da tutulabilir.</p>
         <h2>2. Bilgileri hangi amaçla kullanıyoruz?</h2><p>Hesap doğrulama, oturum yönetimi, profil özellikleri, yayın hizmetlerinin sunulması, destek taleplerinin yanıtlanması ve platform güvenliğinin korunması amacıyla kullanılır.</p>
         <h2>3. Üçüncü taraf hizmetler</h2><p>Üyelik işlemleri Supabase, yayın ve video içerikleri ilgili video sağlayıcıları, site barındırma ve dağıtımı ise Vercel altyapısı üzerinden çalışabilir. Bu sağlayıcıların kendi gizlilik koşulları da geçerlidir.</p>
         <h2>4. Güvenlik ve saklama</h2><p>Bilgilerin korunması için makul teknik ve idari önlemler uygulanır. İnternet üzerinden hiçbir aktarım yöntemi mutlak güvenlik garantisi vermez. Veriler, hizmetin sunulması ve yasal yükümlülükler için gerekli süre boyunca saklanır.</p>
-        <h2>5. Hakların ve iletişim</h2><p>Kişisel verilerine ilişkin taleplerini CNR Müzik TV'nin resmî iletişim kanallarından iletebilirsin. Talebin niteliğine göre kimlik doğrulaması istenebilir.</p>
+        <h2>5. Hakların ve iletişim</h2><p>Kişisel verilerine ilişkin taleplerini AzMet TV'nin resmî iletişim kanallarından iletebilirsin. Talebin niteliğine göre kimlik doğrulaması istenebilir.</p>
       </section>
     </>;
   } else if (pathname === "/cerez-politikasi") {
     content = <>
-      {pageHeading("CNR MÜZİK TV · ÇEREZLER", "Çerez Politikası", "Site deneyimini ve güvenli oturumları destekleyen teknolojiler.") }
+      {pageHeading("AZMET TV · ÇEREZLER", "Çerez Politikası", "Site deneyimini ve güvenli oturumları destekleyen teknolojiler.") }
       <section className="legal-page">
         <p className="legal-updated">SON GÜNCELLEME: 13 KASIM 2026</p>
         <h2>1. Çerez nedir?</h2><p>Çerezler ve benzer tarayıcı depolama teknolojileri, tercihleri hatırlamak ve sitenin temel işlevlerini çalıştırmak için kullanılan küçük veri kayıtlarıdır.</p>
@@ -1211,7 +1225,7 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/kullanim-kosullari") {
     content = <>
-      {pageHeading("CNR MÜZİK TV · KULLANIM", "Kullanım Koşulları", "CNR Müzik TV dijital platformunu kullanırken geçerli temel kurallar.") }
+      {pageHeading("AZMET TV · KULLANIM", "Kullanım Koşulları", "AzMet TV dijital platformunu kullanırken geçerli temel kurallar.") }
       <section className="legal-page">
         <p className="legal-updated">SON GÜNCELLEME: 13 KASIM 2026</p>
         <h2>1. Platformun kullanımı</h2><p>Platformu yürürlükteki mevzuata, üçüncü kişilerin haklarına ve diğer kullanıcıların güvenliğine saygılı biçimde kullanmalısın.</p>
@@ -1223,10 +1237,10 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/reklam-ve-gelir") {
     content = <>
-      {pageHeading("CNR MÜZİK TV · İŞ BİRLİĞİ", "Reklam & Gelir", "Markalar, sponsorlar ve içerik ortakları için bilgilendirme.") }
+      {pageHeading("AZMET TV · İŞ BİRLİĞİ", "Reklam & Gelir", "Markalar, sponsorlar ve içerik ortakları için bilgilendirme.") }
       <section className="legal-page">
         <p className="legal-updated">CNR MÜZİK YAPIM® · TİCARİ İŞ BİRLİKLERİ</p>
-        <h2>Reklam ve sponsorluk</h2><p>CNR Müzik TV; uygun içeriklerde reklam, sponsorluk, program ortaklığı ve tanıtım iş birlikleri değerlendirebilir. Ücretli tanıtım veya sponsorlu içerikler yayımlandığında mümkün olduğu ölçüde açıkça belirtilir.</p>
+        <h2>Reklam ve sponsorluk</h2><p>AzMet TV; uygun içeriklerde reklam, sponsorluk, program ortaklığı ve tanıtım iş birlikleri değerlendirebilir. Ücretli tanıtım veya sponsorlu içerikler yayımlandığında mümkün olduğu ölçüde açıkça belirtilir.</p>
         <h2>İçerik yerleşimleri</h2><p>Reklam alanları yayın akışından, editoryal içerikten ve kullanıcı arayüzü öğelerinden ayırt edilecek şekilde sunulmalıdır. Reklam verenler kullanıcıların hesap bilgilerine erişemez.</p>
         <h2>İş birliği başvurusu</h2><p>Marka, sanatçı, yapımcı ve etkinlik iş birlikleri için <Link href="/iletisim" className="legal-inline-link">İletişim / İstek Hattı</Link> sayfasını kullanarak talebini iletebilirsin.</p>
       </section>
@@ -1244,11 +1258,11 @@ export default function BroadcastApp() {
           <div className="hero-arrow"><ChevronRight /></div>
         </div>
         <div className="hero-side">
-          <div className="mini-live-card"><div className="mini-live-art"><Image src={LOGO} alt="" width={180} height={62} unoptimized /><span className="live-chip"><i /> CANLI</span></div><div className="mini-live-copy"><b>CNR Müzik TV · Canlı Yayın</b><span>Türkiye'nin müzik televizyonu</span><Link href="/canli-yayin">Yayına bağlan <ArrowUpRight size={15} /></Link></div></div>
+          <div className="mini-live-card"><div className="mini-live-art"><Image src={LOGO} alt="" width={180} height={62} unoptimized /><span className="live-chip"><i /> CANLI</span></div><div className="mini-live-copy"><b>AzMet TV · Canlı Yayın</b><span>Türkiye'nin müzik televizyonu</span><Link href="/canli-yayin">Yayına bağlan <ArrowUpRight size={15} /></Link></div></div>
           <div className="mini-event-card"><span className="eyebrow">CNR PROGRAMLARI</span><b>EFKAR GECESİ</b><span>Melodik ve duygusal seçki</span><Link href="/programlar">Programları keşfet <ChevronRight size={14} /></Link></div>
         </div>
       </section>
-      <AdPlacement className="cnr-ad-home-top" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP || ""} label="CNR Müzik TV sponsorlu alanı" format="horizontal" />
+      <AdPlacement className="cnr-ad-home-top" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP || ""} label="AzMet TV sponsorlu alanı" format="horizontal" />
       <section className="quick-categories"><div className="section-title-row"><div><span className="eyebrow">TARZINI SEÇ</span><h2>Kategoriler</h2></div><Link href="/muzik-listeleri">Tüm listeler <ChevronRight size={15} /></Link></div><div className="category-grid">{categoryNames.slice(1).map((name, i) => <button className={"category-tile cat-color-" + i} key={name} onClick={() => { setSelectedCategory(name); router.push("/muzik-listeleri"); }}><span>{i === 0 ? <Mic2 /> : i === 1 ? <Activity /> : i === 2 ? <Disc3 /> : i === 3 ? <Heart /> : <Trophy />}</span><b>{name}</b><ChevronRight size={15} /></button>)}</div></section>
       <AdPlacement className="cnr-ad-home-mid" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_MID || ""} label="Öne çıkan içerikler arasında" format="horizontal" />
       <section className="home-section"><div className="section-title-row"><div><span className="eyebrow">ŞİMDİ YAYINDA</span><h2>Öne Çıkan Klipler</h2></div><Link href="/klip-arsivi">Klip arşivi <ChevronRight size={15} /></Link></div>{clips.length ? <div className="clip-grid">{clips.slice(0, 4).map(renderClipCard)}</div> : <div className="empty-state compact"><Radio size={28} /><b>{catalogError || "Yayın kataloğu yükleniyor"}</b><span>Son başarılı yayın kataloğu varsa otomatik kullanılacaktır.</span></div>}</section>
@@ -1259,11 +1273,11 @@ export default function BroadcastApp() {
   const isHome = pathname === "/";
   return <div className={darkMode ? "tv-app" : "tv-app light-mode"}>
     <header className="top-header">
-      <Link href="/" className="brand-lockup"><Image src={LOGO} alt="CNR Müzik TV" width={230} height={78} priority unoptimized /><span>TÜRKİYE'NİN MÜZİK TELEVİZYONU</span></Link>
+      <Link href="/" className="brand-lockup"><Image src={LOGO} alt="AzMet TV" width={230} height={78} priority unoptimized /><span>TÜRKİYE'NİN MÜZİK TELEVİZYONU</span></Link>
       <div className="republic-banner"><Image src="/ataturk-flag.webp" alt="Atatürk ve Türk bayrağı" width={180} height={180} unoptimized priority /><span>CUMHURİYETİN IŞIĞINDA</span></div>
       <div className="header-tools"><div className="digital-clock"><b>{h}</b><span>{clock.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" })}</span></div><button className="header-icon" onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button><div className="notification-wrap"><button className="header-icon" onClick={() => setNotificationsOpen((v) => !v)} aria-label="Bildirimler"><Bell /><i /></button>{notificationsOpen && <div className="notification-popover"><b>CNR Bildirimleri</b><p>Yeni program ve klip duyuruları burada görünecek.</p><button onClick={() => setNotificationsOpen(false)}>Tamam</button></div>}</div><Link href="/profil" className="header-icon" aria-label="Profil"><UserCircle2 /></Link></div>
     </header>
-    <div className="mobile-titlebar"><button onClick={() => setMobileMenu((v) => !v)} aria-label="Menüyü aç"><Menu /></button><Link href="/"><Image src={LOGO} alt="CNR Müzik TV" width={154} height={52} unoptimized /></Link><button onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button></div>
+    <div className="mobile-titlebar"><button onClick={() => setMobileMenu((v) => !v)} aria-label="Menüyü aç"><Menu /></button><Link href="/"><Image src={LOGO} alt="AzMet TV" width={154} height={52} unoptimized /></Link><button onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button></div>
     <div className="app-frame">
       <aside className={mobileMenu ? "side-nav mobile-open" : "side-nav"}>
         <div className="sidebar-top"><span>MENÜ</span><button onClick={closeMobileMenu}><X size={16} /></button></div>
@@ -1271,13 +1285,13 @@ export default function BroadcastApp() {
           const Icon = item.icon;
           return <Link href={item.href} key={item.href} onClick={closeMobileMenu} className={pathname === item.href || (item.href === "/sanatcilar" && pathname.startsWith("/sanatci/")) ? "nav-link active" : "nav-link"}><Icon size={17} /><span>{item.label}</span>{pathname === item.href && <i />}</Link>;
         })}
-        <div className="sidebar-live"><span className="live-dot"><i /> ON AIR</span><b>{current?.title || "CNR Müzik TV"}</b><small>{current?.artist || "Müzik yayını"}</small><Link href="/canli-yayin">Yayını aç <ArrowUpRight size={14} /></Link></div>
+        <div className="sidebar-live"><span className="live-dot"><i /> ON AIR</span><b>{current?.title || "AzMet TV"}</b><small>{current?.artist || "Müzik yayını"}</small><Link href="/canli-yayin">Yayını aç <ArrowUpRight size={14} /></Link></div>
         <div className="sidebar-footer"><span>© 2026 CNR MÜZİK YAPIM®</span><span>VERSION 2.0 · LIVE</span></div>
       </aside>
       <main className="page-area">
-        <div className="page-topline"><div className="breadcrumb"><Link href="/">CNR MÜZİK TV</Link><ChevronRight size={13} /><span>{pageTitle(pathname)}</span></div><div className="topline-right"><span><i /> YAYIN SİSTEMİ AKTİF</span><button onClick={sharePage}><Share2 size={15} /> Paylaş</button></div></div>
+        <div className="page-topline"><div className="breadcrumb"><Link href="/">AZMET TV</Link><ChevronRight size={13} /><span>{pageTitle(pathname)}</span></div><div className="topline-right"><span><i /> YAYIN SİSTEMİ AKTİF</span><button onClick={sharePage}><Share2 size={15} /> Paylaş</button></div></div>
         <div className="page-content" key={pathname}>{content}</div>
-        <footer className="site-footer"><div><Image src={LOGO} alt="CNR Müzik TV" width={150} height={51} unoptimized /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · CNR Müzik TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
+        <footer className="site-footer"><div><Image src={LOGO} alt="AzMet TV" width={150} height={51} unoptimized /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
       </main>
     </div>
         <nav className="mobile-dock" aria-label="Hızlı gezinme"><div className="mobile-dock-inner">{navItems.slice(0, 5).map((item, index) => { const Icon = item.icon; const active = pathname === item.href || (item.href === "/sanatcilar" && pathname.startsWith("/sanatci/")); const labels = ["Ana Sayfa", "Canlı", "Yayın Akışı", "Programlar", "Müzik"]; return <Link key={item.href} href={item.href} aria-label={item.label} aria-current={active ? "page" : undefined} className={active ? "dock-link active" : "dock-link"}><span className="dock-icon"><Icon size={19} strokeWidth={active ? 2.5 : 1.9} /></span><span className="dock-label">{labels[index]}</span></Link>; })}</div></nav>
