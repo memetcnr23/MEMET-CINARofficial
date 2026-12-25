@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 430" role="img" aria-labelledby="title desc">
+<title id="title">AzMet TV®</title><desc id="desc">AzMet TV kırmızı ve metalik gümüş marka logosu</desc>
+<defs>
+ <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#e8e9ed"/><stop offset=".7" stop-color="#aeb2ba"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ff2637"/><stop offset=".48" stop-color="#e00013"/><stop offset="1" stop-color="#78000b"/></linearGradient>
+ <linearGradient id="redEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8b91"/><stop offset=".2" stop-color="#fff"/><stop offset=".34" stop-color="#f10a1c"/><stop offset="1" stop-color="#71000a"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-25%" width="145%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dx="0" dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".75"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<image x="0" y="0" width="440" height="430" href="/azmet-symbol.webp" preserveAspectRatio="xMidYMid meet"/>
+<g filter="url(#shadow)">
+ <text x="345" y="282" font-family="Arial,Helvetica,sans-serif" font-size="226" font-weight="900" font-style="italic" letter-spacing="-13" fill="url(#steel)" stroke="#171719" stroke-width="16" paint-order="stroke fill">AzMet</text>
+ <path d="M344 310 C475 372 700 360 915 316" fill="none" stroke="#50000a" stroke-width="30" stroke-linecap="round"/>
+ <path d="M345 300 C493 357 718 351 940 303" fill="none" stroke="url(#redEdge)" stroke-width="22" stroke-linecap="round"/>
+ <path d="M370 295 C525 338 704 334 874 303" fill="none" stroke="#ff6b76" stroke-width="3" opacity=".9" stroke-linecap="round"/>
+ <rect x="820" y="112" width="405" height="206" rx="42" fill="#260006" transform="translate(0 10)"/>
+ <rect x="820" y="102" width="405" height="206" rx="42" fill="url(#red)" stroke="url(#redEdge)" stroke-width="9"/>
+ <rect x="837" y="116" width="371" height="178" rx="29" fill="none" stroke="#ff858c" stroke-opacity=".65" stroke-width="3"/>
+ <text x="860" y="276" font-family="Arial,Helvetica,sans-serif" font-size="170" font-weight="900" font-style="italic" letter-spacing="-8" fill="#fff" stroke="#85000c" stroke-width="8" paint-order="stroke fill">TV</text>
+ <circle cx="1247" cy="63" r="47" fill="#09090b" stroke="url(#steel)" stroke-width="8"/><circle cx="1247" cy="63" r="38" fill="none" stroke="#fff" stroke-width="3"/>
+ <text x="1247" y="83" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="57" font-weight="700" fill="#fff">®</text>
+</g></svg>
