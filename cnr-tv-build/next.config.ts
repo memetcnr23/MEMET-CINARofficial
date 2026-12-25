@@ -1,8 +1,26 @@
 import type { NextConfig } from "next";
+
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/",
+          has: [
+            {
+              type: "header",
+              key: "user-agent",
+              value: ".*(SMART-TV|SmartTV|smarttv|smart tv|Tizen|tizen|Web0S|webOS|webos|NetCast|netcast|BRAVIA|Bravia|bravia|Google TV|GoogleTV|Android TV|AndroidTV|android tv|AFT[A-Z0-9]+|Viera|VIDAA|Hisense|hisense|Roku|CE-HTML|Opera TV|HbbTV|hbbtv|Yandex|yandex|YaBrowser|YABrowser|yabrowser|Yowser|YOWSER).*"
+            }
+          ],
+          destination: "/tv-compat.html"
+        }
+      ]
+    };
+  },
   async headers() {
     return [
       {
@@ -28,4 +46,5 @@ const nextConfig: NextConfig = {
     ];
   }
 };
+
 export default nextConfig;
