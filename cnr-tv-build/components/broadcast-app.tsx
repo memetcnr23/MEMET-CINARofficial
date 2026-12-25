@@ -244,7 +244,17 @@ function AzMetFragmentMark() {
 
 export default function BroadcastApp() {
   const pathnameRaw = usePathname() || "/";
-  const pathname = pathnameRaw.replace(/\/+$/, "") || "/";
+  const requestedPath = pathnameRaw.replace(/\/+$/, "") || "/";
+  const supportedPaths = new Set([
+    "/", "/canli-yayin", "/yayin-akisi", "/programlar", "/muzik-listeleri",
+    "/sanatcilar", "/klip-arsivi", "/istatistikler", "/hava-durumu", "/haberler",
+    "/etkinlikler", "/iletisim", "/hakkimizda", "/gizlilik-politikasi",
+    "/cerez-politikasi", "/kullanim-kosullari", "/reklam-ve-gelir", "/profil"
+  ]);
+  // TV browsers sometimes restore stale or malformed deep links. Always recover to the home screen.
+  const pathname = supportedPaths.has(requestedPath) || requestedPath.startsWith("/sanatci/")
+    ? requestedPath
+    : "/";
   const router = useRouter();
   const playerRef = useRef<YTPlayer | null>(null);
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
