@@ -1194,3 +1194,95 @@ body{background:#08090d;font-family:Inter,Arial,sans-serif;}
 .cnr-video-transition{background:radial-gradient(circle at center,rgba(110,0,10,.25),rgba(0,0,0,.97))!important}
 .cnr-video-transition::before{background:linear-gradient(105deg,transparent 0 30%,rgba(255,255,255,.95) 32%,#ff1725 36% 53%,rgba(90,0,8,.98) 57%,transparent 62% 100%)!important}
 @media(prefers-reduced-motion:reduce){.azmet-fragment-mark span{animation:none!important}}
+
+/* MOBILE BROADCAST REPAIR — compact hero, readable lower third, no idle player obstruction. */
+@media(max-width:760px){
+  .hero-main{min-height:290px!important;}
+
+  .side-nav{
+    gap:5px!important;
+    padding:8px 9px!important;
+    scroll-snap-type:x proximity!important;
+    overscroll-behavior-x:contain!important;
+  }
+  .side-nav .nav-link{
+    height:38px!important;
+    padding-inline:10px!important;
+    gap:7px!important;
+    font-size:9px!important;
+    scroll-snap-align:start;
+  }
+
+  .cnr-lower-third{
+    left:8px!important;
+    right:8px!important;
+    bottom:39px!important;
+    width:calc(100% - 16px)!important;
+    max-width:none!important;
+    min-height:62px!important;
+    height:62px!important;
+    max-height:62px!important;
+    align-items:center!important;
+    gap:0!important;
+    padding:4px!important;
+    overflow:hidden!important;
+  }
+  .cnr-lt-logo.azmet-lt-logo{
+    flex:0 0 54px!important;
+    width:54px!important;
+    min-width:54px!important;
+    height:52px!important;
+    padding:3px!important;
+    overflow:hidden!important;
+  }
+  .cnr-lt-logo.azmet-lt-logo img{
+    display:block!important;
+    width:46px!important;
+    height:46px!important;
+    max-width:46px!important;
+    max-height:46px!important;
+    object-fit:contain!important;
+  }
+  .cnr-lt-divider{flex:0 0 2px!important;width:2px!important;margin:7px 0!important}
+  .cnr-lt-band{
+    display:flex!important;
+    flex:1 1 auto!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:0!important;
+    height:52px!important;
+    padding:3px 7px!important;
+    gap:2px!important;
+    overflow:hidden!important;
+    clip-path:none!important;
+    background:transparent!important;
+    animation:none!important;
+  }
+  .cnr-lt-kicker{
+    max-width:100%!important;
+    font-size:6px!important;
+    letter-spacing:.75px!important;
+    line-height:1!important;
+    gap:4px!important;
+  }
+  .cnr-lt-artist{
+    max-width:100%!important;
+    font-size:clamp(11px,3vw,14px)!important;
+    line-height:1.05!important;
+    opacity:1!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  .cnr-lt-track{
+    max-width:100%!important;
+    font-size:clamp(8px,2.2vw,10px)!important;
+    line-height:1.1!important;
+    opacity:1!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  .cnr-lower-third.show .cnr-lt-artist,
+  .cnr-lower-third.show .cnr-lt-track{animation:none!important}
+  .cnr-lt-equalizer{display:none!important}
+}
