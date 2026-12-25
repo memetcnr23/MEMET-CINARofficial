@@ -1286,3 +1286,64 @@ body{background:#08090d;font-family:Inter,Arial,sans-serif;}
   .cnr-lower-third.show .cnr-lt-track{animation:none!important}
   .cnr-lt-equalizer{display:none!important}
 }
+
+/* Exact supplied AzMet TV® horizontal wordmark: 8×4 fragments and a dedicated TV-panel light pass. */
+.azmet-wordmark{
+  position:relative!important;display:inline-block!important;flex:0 0 auto!important;
+  aspect-ratio:3/1!important;max-width:100%!important;overflow:visible!important;
+  isolation:isolate!important;vertical-align:middle!important;
+}
+.azmet-wordmark-piece{
+  position:absolute!important;
+  left:calc(var(--azmet-wordmark-col)*12.5%)!important;
+  top:calc(var(--azmet-wordmark-row)*25%)!important;
+  width:12.5%!important;height:25%!important;display:block!important;
+  background-image:url('/azmet-tv-logo.webp')!important;
+  background-repeat:no-repeat!important;
+  background-size:800% 400%!important;
+  background-position:calc(var(--azmet-wordmark-col)*14.285714%) calc(var(--azmet-wordmark-row)*33.333333%)!important;
+  opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);
+  transform-origin:center;
+  animation:azmetWordmarkFragmentLoop 25s cubic-bezier(.2,.75,.2,1) infinite;
+  animation-delay:calc(var(--azmet-wordmark-order)*8ms);
+  will-change:transform,opacity,filter;
+}
+@keyframes azmetWordmarkFragmentLoop{
+  0%,39%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+  40%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+  60%{opacity:0;transform:translate3d(var(--azmet-wordmark-dx),var(--azmet-wordmark-dy),0) rotate(var(--azmet-wordmark-rotation)) scale(.42);filter:blur(3px)}
+  60.1%,79.9%{opacity:0;transform:translate3d(var(--azmet-wordmark-dx),var(--azmet-wordmark-dy),0) rotate(var(--azmet-wordmark-rotation)) scale(.42);filter:blur(3px)}
+  100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+}
+.azmet-wordmark-tv-glint{
+  position:absolute!important;inset:0!important;z-index:4!important;
+  pointer-events:none!important;overflow:hidden!important;
+}
+.azmet-wordmark-tv-glint::before{
+  content:"";position:absolute;left:73.5%;top:36%;width:25%;height:47%;
+  background:linear-gradient(112deg,transparent 0 30%,rgba(255,255,255,.08) 39%,rgba(255,255,255,.78) 48%,rgba(255,255,255,.12) 57%,transparent 67%);
+  mix-blend-mode:screen;opacity:0;transform:translateX(-110%);
+  animation:azmetTVBadgeGlint 25s linear infinite;
+}
+@keyframes azmetTVBadgeGlint{
+  0%,13%{opacity:0;transform:translateX(-110%)}
+  16%{opacity:.8}
+  24%{opacity:0;transform:translateX(110%)}
+  39%,100%{opacity:0;transform:translateX(110%)}
+}
+.brand-lockup .azmet-wordmark{width:230px!important;height:78px!important}
+.mobile-titlebar .azmet-wordmark{width:154px!important;height:52px!important}
+.site-footer .azmet-wordmark{width:150px!important;height:51px!important}
+.about-hero .azmet-wordmark{width:min(340px,100%)!important;height:auto!important;aspect-ratio:3/1!important}
+.mini-live-art .azmet-wordmark{width:135px!important;height:45px!important}
+@media(max-width:760px){
+  .brand-lockup .azmet-wordmark{width:150px!important;height:50px!important}
+}
+@media(max-width:600px){
+  .brand-lockup .azmet-wordmark{width:170px!important;height:57px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .azmet-wordmark-piece{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+  .azmet-wordmark-tv-glint::before{animation:none!important;opacity:0!important}
+}
+
