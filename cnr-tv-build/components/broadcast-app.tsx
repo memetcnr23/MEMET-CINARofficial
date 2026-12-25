@@ -275,7 +275,10 @@ export default function BroadcastApp() {
 
   useEffect(() => {
     if (!current) { setLowerActive(false); return; }
-    setLowerActive(true);
+    // Reset the lower third on a track change; the schedule window below
+    // decides whether it should appear during the first/last 7.2 seconds.
+    setLowerActive(false);
+    lowerWindowRef.current = "";
     setLowerKey((value) => value + 1);
   }, [current?.id, current?.title, current?.artist]);
 
@@ -744,7 +747,10 @@ export default function BroadcastApp() {
         if (hideTimer) window.clearTimeout(hideTimer);
         hideTimer = window.setTimeout(() => setLowerActive(false), 7200);
       }
-      if (!marker && elapsed > cardDuration && elapsed < duration - cardDuration) lowerWindowRef.current = "";
+      if (!marker && elapsed > cardDuration && elapsed < duration - cardDuration) {
+        lowerWindowRef.current = "";
+        setLowerActive(false);
+      }
       if (elapsed > duration + 1) setLowerActive(false);
     };
     tick();
@@ -1006,22 +1012,24 @@ export default function BroadcastApp() {
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
-            <div className={"cnr-lower-third " + (lowerActive ? "show" : "")} key={lowerKey} aria-live="polite">
-              <div className="cnr-lt-logo azmet-lt-logo">
-                <Image src={SYMBOL_LOGO} alt="AzMet TV yazısız sembolü" width={86} height={116} unoptimized />
-                <span className="azmet-lt-signal" aria-hidden="true" />
+            {lowerActive && playerPlaying && (
+              <div className="cnr-lower-third show" key={lowerKey} aria-live="polite">
+                <div className="cnr-lt-logo azmet-lt-logo">
+                  <Image src={SYMBOL_LOGO} alt="AzMet TV yazısız sembolü" width={86} height={116} unoptimized />
+                  <span className="azmet-lt-signal" aria-hidden="true" />
+                </div>
+                <div className="cnr-lt-divider" aria-hidden="true" />
+                <div className="cnr-lt-band">
+                  <span className="cnr-lt-kicker"><i /> AZMET TV <em>·</em> ON AIR</span>
+                  <b className="cnr-lt-artist">{current?.artist || "AzMet TV"}</b>
+                  <span className="cnr-lt-track">{current?.title || "Müzik Kuşağı"}</span>
+                </div>
+                <div className="cnr-lt-equalizer" aria-hidden="true">
+                  {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ animationDelay: (i * 0.065) + "s" }} />)}
+                </div>
+                <span className="cnr-lt-edge" aria-hidden="true" />
               </div>
-              <div className="cnr-lt-divider" aria-hidden="true" />
-              <div className="cnr-lt-band">
-                <span className="cnr-lt-kicker"><i /> AZMET MUSIC PREMIERE <em>·</em> ON AIR</span>
-                <b className="cnr-lt-artist">{current?.artist || "AzMet TV"}</b>
-                <span className="cnr-lt-track">{current?.title || "Müzik Kuşağı"}</span>
-              </div>
-              <div className="cnr-lt-equalizer" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ animationDelay: (i * 0.065) + "s" }} />)}
-              </div>
-              <span className="cnr-lt-edge" aria-hidden="true" />
-            </div>
+            )}
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
