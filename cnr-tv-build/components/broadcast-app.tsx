@@ -858,7 +858,7 @@ export default function BroadcastApp() {
     const video = currentHlsUrl ? hlsVideoRef.current : null;
     if (video) { video.muted = false; setMuted(false); setSoundEnabled(true); localStorage.setItem("cnr-sound", "true"); void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Oynatma başlatılamadı. Yeniden deneyin.")); return; }
     const player = playerRef.current;
-    if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için CNR HLS manifest adresi gerekli."); return; }
+    if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için AzMet TV HLS manifest adresi gerekli."); return; }
     if (!player || !playerReadyRef.current) {
       notify("Canlı yayın hazırlanıyor. Birkaç saniye sonra tekrar deneyin.");
       return;
@@ -965,7 +965,7 @@ export default function BroadcastApp() {
       <span className="artist-card-image">
         {artist.avatar_url ? <Image src={artist.avatar_url} alt={artist.name} width={112} height={112} unoptimized /> : <span>{artist.name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase()}</span>}
       </span>
-      <b className="artist-card-name">{artist.name}{artist.is_verified && <BadgeCheck className="artist-red-check" size={17} aria-label="CNR tarafından doğrulandı" />}</b>
+      <b className="artist-card-name">{artist.name}{artist.is_verified && <BadgeCheck className="artist-red-check" size={17} aria-label="AzMet TV tarafından doğrulandı" />}</b>
       <small>{artist.genre || "Müzik Sanatçısı"}</small>
       <span className="artist-card-link">Profili görüntüle <ChevronRight size={14} /></span>
     </Link>
@@ -1001,7 +1001,7 @@ export default function BroadcastApp() {
               <AzMetFragmentMark />
             </div>
             {current && !playerPlaying && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
-            <div className="screen-bottom"><span>● {currentHlsUrl ? "CNR HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
+            <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
@@ -1044,7 +1044,7 @@ export default function BroadcastApp() {
           <button className="secondary-wide" onClick={sharePage}><Share2 size={16} /> YAYINI PAYLAŞ</button>
         </aside>
       </section>
-      <p className="broadcast-disclaimer">{currentHlsUrl ? (HLS_STREAM ? "CNR özel HLS yayını etkin. Tek bir canlı kaynak tüm izleyicilere eşzamanlı iletilir." : "Bu klip CNR HLS altyapısından oynatılıyor.") : HLS_ONLY ? "HLS yayın kaynağı henüz tanımlanmadı. CNR tarafından sağlanan veya yayın hakkı alınmış videoların HLS manifestleri yüklendiğinde kanal yayına geçecek." : "Geçici YouTube yedek oynatımı etkin."}</p>
+      <p className="broadcast-disclaimer">{currentHlsUrl ? (HLS_STREAM ? "AzMet TV özel HLS yayını etkin. Tek bir canlı kaynak tüm izleyicilere eşzamanlı iletilir." : "Bu klip AzMet TV yayın altyapısından oynatılıyor.") : HLS_ONLY ? "HLS yayın kaynağı henüz tanımlanmadı. CNR tarafından sağlanan veya yayın hakkı alınmış videoların HLS manifestleri yüklendiğinde kanal yayına geçecek." : "Geçici YouTube yedek oynatımı etkin."}</p>
     </>;
   } else if (pathname === "/yayin-akisi") {
     const upcoming = nowPlaying?.upcoming || [];
@@ -1058,14 +1058,14 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/programlar") {
     content = <>
-      {pageHeading("CNR PROGRAMLARI", "Programlar", "Müziğin farklı renklerini bir araya getiren AzMet TV kuşakları.")}
+      {pageHeading("AZMET TV PROGRAMLARI", "Programlar", "Müziğin farklı renklerini bir araya getiren AzMet TV kuşakları.")}
       <div className="program-grid">{programNames.map((program, i) => <article className={"program-card tone-" + program.tone} key={program.title}><div className="program-art"><span>{String(i + 1).padStart(2, "0")}</span><div className="program-symbol">{i === 0 ? <Radio /> : i === 1 ? <Mic2 /> : i === 2 ? <Trophy /> : i === 3 ? <Sparkles /> : i === 4 ? <Heart /> : <Guitar />}</div><b>{program.title}</b></div><div className="program-info"><div><b>{program.title}</b><small>{program.subtitle}</small></div><span>{program.time}</span></div><button onClick={() => router.push("/yayin-akisi")}>Yayın akışını gör <ChevronRight size={15} /></button></article>)}</div>
     </>;
   } else if (pathname === "/muzik-listeleri") {
     content = <>
       {pageHeading("MÜZİK KEŞFİ", "Müzik Listeleri", "Tarzını seç, AzMet TV seçkisinde yeni favorilerini keşfet.")}
       <div className="filter-chips">{categoryNames.map((name) => <button key={name} className={selectedCategory === name ? "active" : ""} onClick={() => setSelectedCategory(name)}>{name}</button>)}</div>
-      <div className="list-feature"><div className="list-feature-copy"><span className="eyebrow">HAFTANIN SEÇKİSİ</span><h2>CNR TOP 20</h2><p>Bu haftanın öne çıkan müzik videoları ve yeni keşifler.</p><button onClick={() => { setSelectedCategory("Top 20"); router.push("/klip-arsivi"); }}>Listeyi keşfet <ArrowUpRight size={16} /></button></div><div className="list-feature-visual"><Trophy size={72} /><strong>TOP<br />20</strong></div></div>
+      <div className="list-feature"><div className="list-feature-copy"><span className="eyebrow">HAFTANIN SEÇKİSİ</span><h2>AZMET TOP 20</h2><p>Bu haftanın öne çıkan müzik videoları ve yeni keşifler.</p><button onClick={() => { setSelectedCategory("Top 20"); router.push("/klip-arsivi"); }}>Listeyi keşfet <ArrowUpRight size={16} /></button></div><div className="list-feature-visual"><Trophy size={72} /><strong>TOP<br />20</strong></div></div>
       <div className="section-title-row"><div><span className="eyebrow">GÜNCEL SEÇKİ</span><h2>{selectedCategory === "Tümü" ? "Öne Çıkan Klipler" : selectedCategory}</h2></div><span className="result-count">{filteredClips.length} KLİP</span></div>
       <div className="clip-grid">{filteredClips.slice(0, 12).map(renderClipCard)}</div>
     </>;
@@ -1073,7 +1073,7 @@ export default function BroadcastApp() {
     content = <>
       {pageHeading("ARTIST DIRECTORY", "Sanatçılar", "AzMet TV kataloğundaki sanatçılar. İsim, tarz veya müzik türüyle ara.")}
       <div className="artist-directory-search"><Search size={18} /><input value={directorySearch} onChange={(e) => setDirectorySearch(e.target.value)} placeholder="Sanatçı ara: Tarkan, pop, rap..." /><span>{visibleArtists.length} SONUÇ</span></div>
-      <div className="artist-trust-note"><BadgeCheck size={16} /> Kırmızı tik yalnızca CNR tarafından onaylanan profillerde gösterilir.</div>
+      <div className="artist-trust-note"><BadgeCheck size={16} /> Kırmızı tik yalnızca AzMet TV tarafından doğrulanan profillerde gösterilir.</div>
       {visibleArtists.length ? <div className="artist-grid">{visibleArtists.map(renderArtistCard)}</div> : <div className="empty-state"><Users size={32} /><b>{directorySearch ? "Eşleşen sanatçı bulunamadı" : "Sanatçı dizini yükleniyor"}</b><span>{artistError || "Sanatçı isimlerini aramak için arama alanını kullan."}</span><button onClick={() => setDirectorySearch("")}>Filtreyi temizle</button></div>}
     </>;
   } else if (pathname.startsWith("/sanatci/")) {
@@ -1086,7 +1086,7 @@ export default function BroadcastApp() {
           <div className="artist-profile-main">
             <div className="avatar">{artistDetail.avatar_url ? <Image src={artistDetail.avatar_url} alt={artistDetail.name} width={86} height={86} unoptimized /> : artistDetail.name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase()}</div>
             <div>
-              {artistDetail.is_verified && <span className="verified"><BadgeCheck size={15} /> CNR TARAFINDAN DOĞRULANDI</span>}
+              {artistDetail.is_verified && <span className="verified"><BadgeCheck size={15} /> AZMET TV TARAFINDAN DOĞRULANDI</span>}
               <h2>{artistDetail.name}{artistDetail.is_verified && <BadgeCheck className="artist-red-check profile-check" size={24} aria-label="Doğrulanmış sanatçı" />}</h2>
               <p>{artistDetail.genre || "Sanatçı"} · AzMet TV</p>
               <div className="artist-stats"><span><b>{clips.filter((clip) => clip.artist.toLocaleLowerCase("tr-TR") === artistDetail.name.toLocaleLowerCase("tr-TR")).length}</b>Yayın kataloğunda</span><span><b>CNR</b>Sanatçı dizini</span></div>
@@ -1118,7 +1118,7 @@ export default function BroadcastApp() {
     let todayVisits = 0;
     try { const saved = JSON.parse(localStorage.getItem("cnr-tv-analytics-v1") || "{}"); todayVisits = Number(saved.days?.[dayKey] || 0); } catch {}
     content = <>
-      {pageHeading("CNR DATA CENTER", "İstatistik Merkezi", "AzMet TV platformunun bu tarayıcıda ölçülen kullanım verileri.")}
+      {pageHeading("AZMET DATA CENTER", "İstatistik Merkezi", "AzMet TV platformunun bu tarayıcıda ölçülen kullanım verileri.")}
       <div className="stats-live-strip"><span><i /> VERİ AKIŞI AKTİF</span><small>Son güncelleme: {clock.toLocaleTimeString("tr-TR")}</small></div>
       <div className="stats-grid">
         <article className="stats-card stats-primary"><span>TOPLAM ZİYARET</span><b>{localVisitTotal.toLocaleString("tr-TR")}</b><small>Bu tarayıcıda kaydedilen toplam sayfa ziyareti</small><Activity /></article>
@@ -1136,7 +1136,7 @@ export default function BroadcastApp() {
   } else if (pathname === "/hava-durumu") {
     const weatherText = (code:number) => code===0 ? "Açık" : [1,2,3].includes(code) ? "Parçalı bulutlu" : [45,48].includes(code) ? "Sisli" : [51,53,55,56,57].includes(code) ? "Çisenti" : [61,63,65,66,67,80,81,82].includes(code) ? "Yağmurlu" : [71,73,75,77,85,86].includes(code) ? "Karlı" : [95,96,99].includes(code) ? "Gök gürültülü" : "Değişken";
     content = <>
-      {pageHeading("CNR WEATHER", "Hava Durumu", "Malatya için güncel hava koşulları ve günlük tahmin.")}
+      {pageHeading("AZMET WEATHER", "Hava Durumu", "Malatya için güncel hava koşulları ve günlük tahmin.")}
       <section className="weather-hero">
         <div className="weather-location"><span>MALATYA · YEŞİLYURT</span><small>{clock.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"})}</small></div>
         {weatherData ? <><div className="weather-main"><CloudSun size={74}/><div><strong>{Math.round(weatherData.temperature)}°</strong><b>{weatherText(weatherData.code)}</b><small>Hissedilen {Math.round(weatherData.apparent)}°</small></div></div>
@@ -1147,13 +1147,13 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/haberler") {
     content = <>
-      {pageHeading("CNR NEWSROOM", "Haberler", "Türkiye'den ve dünyadan güncel haberler; kaynak ve yayın zamanı ile.")}
+      {pageHeading("AZMET NEWSROOM", "Haberler", "Türkiye'den ve dünyadan güncel haberler; kaynak ve yayın zamanı ile.")}
       <Link href="/hava-durumu" className="news-weather-widget">
         <div className="news-weather-icon"><CloudSun size={42}/><span className="weather-orbit"/></div>
-        <div className="news-weather-copy"><span className="eyebrow">CNR WEATHER · MALATYA</span><b>{weatherData ? Math.round(weatherData.temperature)+"°C" : "—°C"} <small>{weatherData ? (weatherData.code===0?"Açık":[1,2,3].includes(weatherData.code)?"Parçalı bulutlu":"Değişken") : weatherError || "Canlı veri yükleniyor"}</small></b><span>{weatherData ? "Hissedilen "+Math.round(weatherData.apparent)+"° · Nem %"+weatherData.humidity : "Meteoroloji verisi güncelleniyor"}</span></div>
+        <div className="news-weather-copy"><span className="eyebrow">AZMET WEATHER · MALATYA</span><b>{weatherData ? Math.round(weatherData.temperature)+"°C" : "—°C"} <small>{weatherData ? (weatherData.code===0?"Açık":[1,2,3].includes(weatherData.code)?"Parçalı bulutlu":"Değişken") : weatherError || "Canlı veri yükleniyor"}</small></b><span>{weatherData ? "Hissedilen "+Math.round(weatherData.apparent)+"° · Nem %"+weatherData.humidity : "Meteoroloji verisi güncelleniyor"}</span></div>
         <div className="news-weather-action"><span>DETAYLI HAVA DURUMU</span><ChevronRight size={20}/></div>
       </Link>
-      <div className="newsroom-masthead"><div><span className="eyebrow">CNR NEWSROOM · CANLI HABER AKIŞI</span><h2>Gündemden<br/><em>haberdar kal.</em></h2><p>Haber kaynaklarından alınan güncel başlıklar. Her haberin orijinal kaynağına ulaşabilirsin.</p></div><div className="newsroom-mark"><Newspaper size={62}/><b>CNR<br/>NEWS</b></div></div>
+      <div className="newsroom-masthead"><div><span className="eyebrow">AZMET NEWSROOM · CANLI HABER AKIŞI</span><h2>Gündemden<br/><em>haberdar kal.</em></h2><p>Haber kaynaklarından alınan güncel başlıklar. Her haberin orijinal kaynağına ulaşabilirsin.</p></div><div className="newsroom-mark"><Newspaper size={62}/><b>CNR<br/>NEWS</b></div></div>
       <div className="news-live-meta"><span><i/> CANLI KAYNAK TARAMASI</span><small>{newsUpdatedAt ? "Son güncelleme: "+new Date(newsUpdatedAt).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "Kaynaklar kontrol ediliyor"} · 5 dakikada yenilenir</small></div>
       {newsLoading && newsArticles.length===0 && <div className="news-loading"><Activity/> Haber kaynakları yükleniyor…</div>}
       {newsError && <div className="news-error"><Info size={17}/>{newsError}</div>}
@@ -1166,13 +1166,13 @@ export default function BroadcastApp() {
     </>;
   } else if (pathname === "/etkinlikler") {
     content = <>
-      {pageHeading("CNR EVENTS", "Etkinlikler", "Özel yayınlar, müzik buluşmaları ve CNR etkinlik takvimi.")}
+      {pageHeading("AZMET EVENTS", "Etkinlikler", "Özel yayınlar, müzik buluşmaları ve AzMet TV etkinlik takvimi.")}
       <div className="event-banner"><div className="event-sparks">✦　✦　✦</div><span className="eyebrow">CNR ASSOCIATION · CNR MÜZİK YAPIM</span><h2>GALA & MÜZİK ÖDÜLLERİ</h2><p>Özel etkinlik ve yayın duyuruları bu alanda paylaşılacak.</p><button onClick={() => notify("Etkinlik takvimi güncellendiğinde burada duyurulacak.")}>Duyuruları görüntüle <ChevronRight size={16} /></button></div>
       <div className="empty-state compact"><CalendarDays size={32} /><b>Yaklaşan etkinlik bulunmuyor</b><span>Yeni etkinlik tarihleri açıklandığında takvime eklenecek.</span></div>
     </>;
   } else if (pathname === "/iletisim") {
     content = <>
-      {pageHeading("CNR İLETİŞİM", "İletişim / İstek Hattı", "Şarkı isteğini, selamını veya mesajını AzMet TV'ye iletmek için formu doldur.") }
+      {pageHeading("AZMET TV İLETİŞİM", "İletişim / İstek Hattı", "Şarkı isteğini, selamını veya mesajını AzMet TV'ye iletmek için formu doldur.") }
       <section className="contact-layout">
         <form className="contact-request-card" onSubmit={(event) => {
           event.preventDefault();
@@ -1185,7 +1185,7 @@ export default function BroadcastApp() {
           <label>Şarkı / Sanatçı İsteği<input required value={requestSong} onChange={(event) => setRequestSong(event.target.value)} placeholder="Örn: Tarkan – Şımarık" /></label>
           <label>Mesaj<textarea value={requestMessage} onChange={(event) => setRequestMessage(event.target.value)} placeholder="İsteğinizi, selamlamanızı veya mesajınızı yazın..." rows={4} /></label>
           <button className="contact-submit" type="submit"><Share2 size={17} /> İSTEĞİ HAZIRLA</button>
-          <p className="contact-form-note">Form, isteğini düzenli bir mesaj olarak hazırlar. Gönderim için CNR'nin resmî iletişim kanallarını kullan.</p>
+          <p className="contact-form-note">Form, isteğini düzenli bir mesaj olarak hazırlar. Gönderim için AzMet TV'nin resmî iletişim kanallarını kullan.</p>
         </form>
         <aside className="contact-side">
           <section className="contact-info-card"><h2><Radio /> AzMet TV</h2><div className="contact-studio-art"><span>ON AIR</span><b>CANLI MÜZİK YAYINI</b></div><p>Canlı yayını izlemek ve yayın akışını takip etmek için:</p><Link href="/canli-yayin" className="contact-live-link"><Radio size={17}/> CANLI YAYINA KATIL</Link></section>
@@ -1254,12 +1254,12 @@ export default function BroadcastApp() {
         <div className="hero-main">
           <div className="hero-image">{heroClip && <Image src={thumb(heroClip.id, "maxresdefault")} alt={heroClip.title} fill unoptimized />}</div>
           <div className="hero-shade" />
-          <div className="hero-content"><span className="hero-tag"><i /> YENİ KLİP · CNR SEÇKİSİ</span><h1>{heroClip?.artist || "MEMET ÇINAR"}</h1><p>{heroClip?.title || "Müzik hiç durmasın."}</p><Link href="/canli-yayin" className="hero-play"><Play fill="currentColor" size={17} /> CANLI YAYINI İZLE</Link><div className="hero-pagination"><i className="active" /><i /><i /></div></div>
+          <div className="hero-content"><span className="hero-tag"><i /> YENİ KLİP · AZMET TV SEÇKİSİ</span><h1>{heroClip?.artist || "MEMET ÇINAR"}</h1><p>{heroClip?.title || "Müzik hiç durmasın."}</p><Link href="/canli-yayin" className="hero-play"><Play fill="currentColor" size={17} /> CANLI YAYINI İZLE</Link><div className="hero-pagination"><i className="active" /><i /><i /></div></div>
           <div className="hero-arrow"><ChevronRight /></div>
         </div>
         <div className="hero-side">
           <div className="mini-live-card"><div className="mini-live-art"><Image src={LOGO} alt="" width={180} height={62} unoptimized /><span className="live-chip"><i /> CANLI</span></div><div className="mini-live-copy"><b>AzMet TV · Canlı Yayın</b><span>Türkiye'nin müzik televizyonu</span><Link href="/canli-yayin">Yayına bağlan <ArrowUpRight size={15} /></Link></div></div>
-          <div className="mini-event-card"><span className="eyebrow">CNR PROGRAMLARI</span><b>EFKAR GECESİ</b><span>Melodik ve duygusal seçki</span><Link href="/programlar">Programları keşfet <ChevronRight size={14} /></Link></div>
+          <div className="mini-event-card"><span className="eyebrow">AZMET TV PROGRAMLARI</span><b>EFKAR GECESİ</b><span>Melodik ve duygusal seçki</span><Link href="/programlar">Programları keşfet <ChevronRight size={14} /></Link></div>
         </div>
       </section>
       <AdPlacement className="cnr-ad-home-top" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP || ""} label="AzMet TV sponsorlu alanı" format="horizontal" />
