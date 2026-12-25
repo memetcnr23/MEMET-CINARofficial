@@ -93,7 +93,7 @@ declare global {
   }
 }
 
-const LOGO = "/azmet-tv-logo.webp";
+const LOGO = "/azmet-tv-logo.svg";
 const SYMBOL_LOGO = "/azmet-symbol.webp";
 const BRAND_NAME = "AzMet TV®";
 const HLS_STREAM = process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
