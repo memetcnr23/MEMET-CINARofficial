@@ -1194,3 +1194,6 @@ body{background:#08090d;font-family:Inter,Arial,sans-serif;}
 .cnr-video-transition{background:radial-gradient(circle at center,rgba(110,0,10,.25),rgba(0,0,0,.97))!important}
 .cnr-video-transition::before{background:linear-gradient(105deg,transparent 0 30%,rgba(255,255,255,.95) 32%,#ff1725 36% 53%,rgba(90,0,8,.98) 57%,transparent 62% 100%)!important}
 @media(prefers-reduced-motion:reduce){.azmet-fragment-mark span{animation:none!important}}
+
+/* Animation order correction: disassemble first, wait, reassemble in reverse, hold complete for 10s. */
+.azmet-fragment-mark span{animation-direction:reverse!important;}
