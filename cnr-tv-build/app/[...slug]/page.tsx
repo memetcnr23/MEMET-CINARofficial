@@ -1,7 +1,10 @@
+import { headers } from "next/headers";
 import BroadcastApp from "@/components/broadcast-app";
+import { isTelevisionBrowser, TelevisionBrowserPage } from "@/components/tv-browser-compat";
 
-// Keep the broadcast application available on every deep link.
-// Unknown or legacy paths should not strand visitors on a framework 404 page.
+// Any old or unknown TV link should recover to a simple, navigable AzMet TV screen.
 export default async function SectionPage() {
-  return <BroadcastApp />;
+  const requestHeaders = await headers();
+  const userAgent = requestHeaders.get("user-agent") || "";
+  return isTelevisionBrowser(userAgent) ? <TelevisionBrowserPage /> : <BroadcastApp />;
 }
