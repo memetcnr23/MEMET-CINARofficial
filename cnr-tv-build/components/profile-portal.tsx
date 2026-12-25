@@ -113,11 +113,11 @@ export default function ProfilePortal() {
     <div className="cnr-profile-glow cnr-profile-glow-two"/>
     <div className="cnr-profile-shell">
       <section className="cnr-profile-hero">
-        <div className="cnr-profile-brand"><span className="cnr-profile-brand-icon"><Sparkles size={17}/></span><span>CNR MÜZİK TV® <i>ÜYE MERKEZİ</i></span></div>
+        <div className="cnr-profile-brand"><span className="cnr-profile-brand-icon"><Sparkles size={17}/></span><span>AzMet TV® <i>ÜYE MERKEZİ</i></span></div>
         <div className="cnr-profile-hero-copy">
           <span className="cnr-profile-eyebrow">MÜZİĞİN BULUŞMA NOKTASI</span>
           <h1>Müziğin bir parçası <em>ol.</em></h1>
-          <p>CNR Müzik TV® topluluğuna katıl. Profilini oluştur, sanatçı kimliğini paylaş ve müzik dünyasındaki yerini al.</p>
+          <p>AzMet TV® topluluğuna katıl. Profilini oluştur, sanatçı kimliğini paylaş ve müzik dünyasındaki yerini al.</p>
         </div>
         <div className="cnr-profile-benefits">
           <div><ShieldCheck/><span><b>Güvenli hesap</b><small>E-posta doğrulamalı üyelik</small></span></div>
