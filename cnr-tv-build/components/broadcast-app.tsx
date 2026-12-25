@@ -93,7 +93,7 @@ declare global {
   }
 }
 
-const LOGO = "/azmet-tv-logo.svg";
+const LOGO = "/azmet-tv-logo.webp";
 const SYMBOL_LOGO = "/azmet-symbol.webp";
 const BRAND_NAME = "AzMet TV®";
 const HLS_STREAM = process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
@@ -101,6 +101,37 @@ const HLS_STREAM = process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
 // Set NEXT_PUBLIC_CNR_PLAYER_MODE=hls to enforce HLS-only mode.
 // Always keep the YouTube fallback available when no HLS manifest is configured.
 const HLS_ONLY = false;
+
+function AzMetWordmark({ width, height }: { width: number; height: number }) {
+  const pieces = Array.from({ length: 32 }, (_, index) => {
+    const col = index % 8;
+    const row = Math.floor(index / 8);
+    const dx = (col - 3.5) * 17;
+    const dy = (row - 1.5) * 21;
+    const rotate = ((index * 7) % 31) - 15;
+    return (
+      <span
+        key={index}
+        className="azmet-wordmark-piece"
+        style={{
+          "--azmet-wordmark-col": col,
+          "--azmet-wordmark-row": row,
+          "--azmet-wordmark-order": index,
+          "--azmet-wordmark-dx": dx + "px",
+          "--azmet-wordmark-dy": dy + "px",
+          "--azmet-wordmark-rotation": rotate + "deg",
+        } as CSSProperties}
+      />
+    );
+  });
+
+  return (
+    <span className="azmet-wordmark" style={{ width, height }} role="img" aria-label="AzMet TV®">
+      {pieces}
+      <span className="azmet-wordmark-tv-glint" aria-hidden="true" />
+    </span>
+  );
+}
 const navItems = [
   { label: "Ana Sayfa", href: "/", icon: Home },
   { label: "Canlı Yayın", href: "/canli-yayin", icon: Radio },
@@ -1205,7 +1236,7 @@ export default function BroadcastApp() {
   } else if (pathname === "/hakkimizda") {
     content = <>
       {pageHeading("OUR STORY", "Hakkımızda", "Müziğin ekranla buluştuğu yer.")}
-      <div className="about-hero"><Image src={LOGO} alt="AzMet TV" width={340} height={116} unoptimized /><h2>Türkiye'nin Müzik Televizyonu</h2><p>AzMet TV; müzik, eğlence ve sanat dünyasını 7/24 tek ekranda buluşturmayı hedefleyen dijital müzik kanalıdır. Yerli ve ulusal sanatçılara, yeni yeteneklere ve müzik kültürüne destek olmayı amaçlar.</p></div>
+      <div className="about-hero"><AzMetWordmark width={340} height={116} /><h2>Türkiye'nin Müzik Televizyonu</h2><p>AzMet TV; müzik, eğlence ve sanat dünyasını 7/24 tek ekranda buluşturmayı hedefleyen dijital müzik kanalıdır. Yerli ve ulusal sanatçılara, yeni yeteneklere ve müzik kültürüne destek olmayı amaçlar.</p></div>
       <div className="about-metrics"><div><Radio /><b>7/24</b><span>Yayın hedefi</span></div><div><MonitorPlay /><b>{clips.length || "—"}</b><span>Klip kataloğu</span></div><div><Users /><b>CNR</b><span>Müzik Yapım</span></div><div><Signal /><b>Türkiye</b><span>Dijital yayın</span></div></div>
     </>;
   } else if (pathname === "/gizlilik-politikasi") {
@@ -1266,7 +1297,7 @@ export default function BroadcastApp() {
           <div className="hero-arrow"><ChevronRight /></div>
         </div>
         <div className="hero-side">
-          <div className="mini-live-card"><div className="mini-live-art"><Image src={LOGO} alt="" width={180} height={62} unoptimized /><span className="live-chip"><i /> CANLI</span></div><div className="mini-live-copy"><b>AzMet TV · Canlı Yayın</b><span>Türkiye'nin müzik televizyonu</span><Link href="/canli-yayin">Yayına bağlan <ArrowUpRight size={15} /></Link></div></div>
+          <div className="mini-live-card"><div className="mini-live-art"><AzMetWordmark width={180} height={62} /><span className="live-chip"><i /> CANLI</span></div><div className="mini-live-copy"><b>AzMet TV · Canlı Yayın</b><span>Türkiye'nin müzik televizyonu</span><Link href="/canli-yayin">Yayına bağlan <ArrowUpRight size={15} /></Link></div></div>
           <div className="mini-event-card"><span className="eyebrow">AZMET TV PROGRAMLARI</span><b>EFKAR GECESİ</b><span>Melodik ve duygusal seçki</span><Link href="/programlar">Programları keşfet <ChevronRight size={14} /></Link></div>
         </div>
       </section>
@@ -1281,11 +1312,11 @@ export default function BroadcastApp() {
   const isHome = pathname === "/";
   return <div className={darkMode ? "tv-app" : "tv-app light-mode"}>
     <header className="top-header">
-      <Link href="/" className="brand-lockup"><Image src={LOGO} alt="AzMet TV" width={230} height={78} priority unoptimized /><span>TÜRKİYE'NİN MÜZİK TELEVİZYONU</span></Link>
+      <Link href="/" className="brand-lockup"><AzMetWordmark width={230} height={78} /><span>TÜRKİYE'NİN MÜZİK TELEVİZYONU</span></Link>
       <div className="republic-banner"><Image src="/ataturk-flag.webp" alt="Atatürk ve Türk bayrağı" width={180} height={180} unoptimized priority /><span>CUMHURİYETİN IŞIĞINDA</span></div>
       <div className="header-tools"><div className="digital-clock"><b>{h}</b><span>{clock.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" })}</span></div><button className="header-icon" onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button><div className="notification-wrap"><button className="header-icon" onClick={() => setNotificationsOpen((v) => !v)} aria-label="Bildirimler"><Bell /><i /></button>{notificationsOpen && <div className="notification-popover"><b>CNR Bildirimleri</b><p>Yeni program ve klip duyuruları burada görünecek.</p><button onClick={() => setNotificationsOpen(false)}>Tamam</button></div>}</div><Link href="/profil" className="header-icon" aria-label="Profil"><UserCircle2 /></Link></div>
     </header>
-    <div className="mobile-titlebar"><button onClick={() => setMobileMenu((v) => !v)} aria-label="Menüyü aç"><Menu /></button><Link href="/"><Image src={LOGO} alt="AzMet TV" width={154} height={52} unoptimized /></Link><button onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button></div>
+    <div className="mobile-titlebar"><button onClick={() => setMobileMenu((v) => !v)} aria-label="Menüyü aç"><Menu /></button><Link href="/"><AzMetWordmark width={154} height={52} /></Link><button onClick={() => setSearchOpen(true)} aria-label="Ara"><Search /></button></div>
     <div className="app-frame">
       <aside className={mobileMenu ? "side-nav mobile-open" : "side-nav"}>
         <div className="sidebar-top"><span>MENÜ</span><button onClick={closeMobileMenu}><X size={16} /></button></div>
@@ -1299,7 +1330,7 @@ export default function BroadcastApp() {
       <main className="page-area">
         <div className="page-topline"><div className="breadcrumb"><Link href="/">AZMET TV</Link><ChevronRight size={13} /><span>{pageTitle(pathname)}</span></div><div className="topline-right"><span><i /> YAYIN SİSTEMİ AKTİF</span><button onClick={sharePage}><Share2 size={15} /> Paylaş</button></div></div>
         <div className="page-content" key={pathname}>{content}</div>
-        <footer className="site-footer"><div><Image src={LOGO} alt="AzMet TV" width={150} height={51} unoptimized /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
+        <footer className="site-footer"><div><AzMetWordmark width={150} height={51} /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
       </main>
     </div>
         <nav className="mobile-dock" aria-label="Hızlı gezinme"><div className="mobile-dock-inner">{navItems.slice(0, 5).map((item, index) => { const Icon = item.icon; const active = pathname === item.href || (item.href === "/sanatcilar" && pathname.startsWith("/sanatci/")); const labels = ["Ana Sayfa", "Canlı", "Yayın Akışı", "Programlar", "Müzik"]; return <Link key={item.href} href={item.href} aria-label={item.label} aria-current={active ? "page" : undefined} className={active ? "dock-link active" : "dock-link"}><span className="dock-icon"><Icon size={19} strokeWidth={active ? 2.5 : 1.9} /></span><span className="dock-label">{labels[index]}</span></Link>; })}</div></nav>
