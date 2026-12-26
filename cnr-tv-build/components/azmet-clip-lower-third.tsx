@@ -18,18 +18,6 @@ export type AzMetLowerThirdClip = {
   credits?: string | null;
 };
 
-function formatPublishedDate(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return new Intl.DateTimeFormat("tr-TR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "Europe/Istanbul"
-  }).format(date);
-}
-
 export default function AzMetClipLowerThird({
   clip,
   phase,
@@ -37,10 +25,13 @@ export default function AzMetClipLowerThird({
   clip: AzMetLowerThirdClip;
   phase: AzMetLowerThirdPhase;
 }) {
+  const publishedDate = clip.publishedAt && Number.isFinite(new Date(clip.publishedAt).getTime())
+    ? new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(clip.publishedAt))
+    : "";
   const primaryDetails = [
     clip.category ? `KATEGORİ: ${clip.category}` : "",
     clip.videoType ? `FORMAT: ${clip.videoType}` : "",
-    formatPublishedDate(clip.publishedAt) ? `YOUTUBE YAYINI: ${formatPublishedDate(clip.publishedAt)}` : "",
+    publishedDate ? `YOUTUBE YAYINI: ${publishedDate}` : "",
   ].filter(Boolean);
 
   const secondaryDetails = [
@@ -61,11 +52,21 @@ export default function AzMetClipLowerThird({
       <div className="azmet-lt-rig">
         <div className="azmet-lt-logo" data-azmet-motion>
           <span className="azmet-lt-logo-depth" aria-hidden="true" />
-          <Image src="/azmet-symbol.webp" alt="" width={176} height={220} unoptimized priority={false} />
+          <Image
+            src="/azmet-symbol.webp"
+            alt=""
+            width={176}
+            height={220}
+            unoptimized
+            priority={false}
+          />
           <span className="azmet-lt-logo-glint" aria-hidden="true" />
         </div>
+
         <div className="azmet-lt-nexus" aria-hidden="true" />
-        <div className="azmet-lt-spine" data-azmet-motion aria-hidden="true"><span /></div>
+        <div className="azmet-lt-spine" data-azmet-motion aria-hidden="true">
+          <span />
+        </div>
         <div className="azmet-lt-top-rail" data-azmet-motion aria-hidden="true" />
         <div className="azmet-lt-bottom-rail" data-azmet-motion aria-hidden="true" />
 
@@ -74,6 +75,7 @@ export default function AzMetClipLowerThird({
             <div className="azmet-lt-panel-glow" aria-hidden="true" />
             <div className="azmet-lt-specular" aria-hidden="true" />
             <div className="azmet-lt-brand-stamp">AZMET TV<span>®</span></div>
+
             <div className="azmet-lt-copy">
               <div className="azmet-lt-artist-mask">
                 <div className="azmet-lt-artist-track" data-azmet-motion>
@@ -88,6 +90,7 @@ export default function AzMetClipLowerThird({
                 </div>
               </div>
             </div>
+
             <div className="azmet-lt-equalizer" aria-hidden="true">
               {Array.from({ length: 7 }, (_, index) => (
                 <i key={index} style={{ animationDelay: `${index * 0.075}s` }} />
@@ -99,6 +102,7 @@ export default function AzMetClipLowerThird({
         <div className="azmet-lt-top-shelf" data-azmet-motion>
           <div><i aria-hidden="true" /> AZMET TV® <span>·</span> NOW PLAYING</div>
         </div>
+
         <div className="azmet-lt-bottom-shelf" data-azmet-motion>
           <div className="azmet-lt-detail-track" data-azmet-motion>
             <span>{primaryDetails.join("  ·  ") || "AZMET TV® · MÜZİK YAYINI"}</span>
@@ -106,6 +110,7 @@ export default function AzMetClipLowerThird({
             <span>{secondaryDetails.join("  ·  ") || "AZMET TV® · KLİP YAYINI"}</span>
           </div>
         </div>
+
         <div className="azmet-lt-endcap" data-azmet-motion aria-hidden="true" />
       </div>
     </div>
