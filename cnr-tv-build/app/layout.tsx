@@ -6,6 +6,7 @@ import "./globals.css";
 import "./cnr-studio.css";
 import "./azmet-broadcast-refresh.css";
 import "./azmet-global-redesign.css";
+import "./azmet-noir-edition.css";
 
 export const metadata: Metadata = {
   title: "AzMet TV® | Ritmin Adresi",
@@ -27,7 +28,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const isTV = isTelevisionBrowser(userAgent);
   return (
     <html lang="tr">
-      <body>
+      <head><meta name="referrer" content="strict-origin-when-cross-origin" /></head>
+      <body className="azmet-noir-edition">
         {!isTV ? <AnalyticsTracker /> : null}
         {children}
       </body>
