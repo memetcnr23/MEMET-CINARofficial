@@ -712,7 +712,6 @@ export default function BroadcastApp() {
       if (!currentItem) return;
       playerRef.current = new window.YT.Player("cnr-live-player", {
         videoId: currentItem.clip.id,
-        host: "https://www.youtube-nocookie.com",
         playerVars: {
           autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1,
           fs: 0, iv_load_policy: 3, cc_load_policy: 0, hl: "tr",
@@ -724,6 +723,16 @@ export default function BroadcastApp() {
             setPlayerError("");
             playerReadyRef.current = true;
             loadedVideoRef.current = currentItem.clip.id;
+            const playerFrame = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
+            if (playerFrame) {
+              // YouTube requires a usable HTTP Referer for embedded-player identity.
+              // Android browsers/WebViews can otherwise return error 153 or a blank player.
+              playerFrame.referrerPolicy = "strict-origin";
+              playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
+              playerFrame.allowFullscreen = true;
+              playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
+              playerFrame.setAttribute("loading", "eager");
+            }
             event.target.mute();
             setMuted(true);
             const elapsed = Math.max(0, (Date.now() - Date.parse(data?.serverTime || new Date().toISOString())) / 1000);
@@ -803,7 +812,12 @@ export default function BroadcastApp() {
         const currentTime = player.getCurrentTime();
         const loaded = player.getVideoLoadedFraction();
         const iframe = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
-        const iframeLoaded = Boolean(iframe && iframe.getAttribute("src")?.includes("youtube"));
+        const iframeLoaded = Boolean(
+          iframe &&
+          iframe.isConnected &&
+          iframe.getAttribute("src")?.includes("youtube") &&
+          iframe.referrerPolicy === "strict-origin"
+        );
         if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0 && iframeLoaded) {
           verified = true;
           setPlayerVerified(true);
@@ -1160,7 +1174,7 @@ export default function BroadcastApp() {
               };
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
-            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
+            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host"><div id="cnr-live-player" className="youtube-player-mount" /></div>}
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span><small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>{current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}<strong>AZMET TV® · ON AIR</strong></div>}
