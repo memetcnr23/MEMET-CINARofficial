@@ -114,18 +114,28 @@ def panel_layer(pw: int) -> Image.Image:
     layer.alpha_composite(panel)
     return layer
 
-def draw_text_layer(alpha: float) -> Image.Image:
+def draw_text_layer(artist_alpha: float, song_alpha: float, info_alpha: float) -> Image.Image:
     layer = Image.new("RGBA", (W, H), (0,0,0,0))
-    # Text block is kept clear of the official logo and inside safe margins.
-    d = ImageDraw.Draw(layer)
-    d.rounded_rectangle((510, 876, 531, 879), radius=2, fill=(255,40,60,255))
-    d.text((548, 865), "ARTIST / SANATÇI", font=font(FONT_BOLD, 15), fill=(255,86,106,255), spacing=0)
-    text_with_gradient(layer, ARTIST, (548, 887), font(FONT_BOLD, 30), ((255,255,255),(194,202,213)), 1150)
-    d.line((548, 930, 1712, 930), fill=(212,220,231,165), width=2)
-    d.line((548, 930, 780, 930), fill=(246,26,49,255), width=2)
-    text_with_gradient(layer, SONG, (548, 940), font(FONT_COND, 38), ((255,255,255),(175,185,201)), 1150)
-    d.text((1710, 952), INFO, font=font(FONT_REG, 15), fill=(195,202,213,220), anchor="ra")
-    return alpha_scaled(layer, alpha)
+    # Each text group is revealed independently, in broadcast-safe reading order.
+    if artist_alpha > 0.001:
+        artist = Image.new("RGBA", (W, H), (0,0,0,0))
+        d = ImageDraw.Draw(artist)
+        d.rounded_rectangle((510, 876, 531, 879), radius=2, fill=(255,40,60,255))
+        d.text((548, 865), "ARTIST / SANATÇI", font=font(FONT_BOLD, 15), fill=(255,86,106,255), spacing=0)
+        text_with_gradient(artist, ARTIST, (548, 887), font(FONT_BOLD, 30), ((255,255,255),(194,202,213)), 1150)
+        layer.alpha_composite(alpha_scaled(artist, artist_alpha))
+    if song_alpha > 0.001:
+        song = Image.new("RGBA", (W, H), (0,0,0,0))
+        d = ImageDraw.Draw(song)
+        d.line((548, 930, 1712, 930), fill=(212,220,231,165), width=2)
+        d.line((548, 930, 780, 930), fill=(246,26,49,255), width=2)
+        text_with_gradient(song, SONG, (548, 940), font(FONT_COND, 38), ((255,255,255),(175,185,201)), 1150)
+        layer.alpha_composite(alpha_scaled(song, song_alpha))
+    if info_alpha > 0.001:
+        info = Image.new("RGBA", (W, H), (0,0,0,0))
+        ImageDraw.Draw(info).text((1710, 952), INFO, font=font(FONT_REG, 15), fill=(195,202,213,220), anchor="ra")
+        layer.alpha_composite(alpha_scaled(info, info_alpha))
+    return layer
 
 def sweep_layer(x: float, opacity: float) -> Image.Image:
     layer = Image.new("RGBA", (W, H), (0,0,0,0))
@@ -188,8 +198,10 @@ def render_frame(logo: Image.Image, variant: str, frame_no: int) -> Image.Image:
     info_p = ease((t-4.2)/0.65)
     text_exit = 1-ease((t-7.0)/1.6)
     if visible_w > 760:
-        text_alpha = min(artist_p, panel_p) * text_exit
-        canvas.alpha_composite(draw_text_layer(text_alpha))
+        artist_alpha = min(artist_p, panel_p) * text_exit
+        song_alpha = min(song_p, panel_p) * text_exit
+        info_alpha = min(info_p, panel_p) * text_exit
+        canvas.alpha_composite(draw_text_layer(artist_alpha, song_alpha, info_alpha))
 
     # Thin moving light stroke, then a final signature streak on exit.
     if not is_end and t < 1.6:
