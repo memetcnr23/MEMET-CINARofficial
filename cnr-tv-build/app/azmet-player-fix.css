@@ -1,0 +1,141 @@
+/* AZMET TV® — player visibility, native iframe and official logo restoration */
+.live-screen {
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:#050609!important;
+}
+.live-video-poster {
+  z-index:2!important;
+  background-color:#050609!important;
+}
+.youtube-video-host {
+  position:absolute!important;
+  z-index:1!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  opacity:1!important;
+  visibility:visible!important;
+  overflow:hidden!important;
+  background:#050609!important;
+}
+.youtube-video-host iframe,
+.youtube-video-host>iframe {
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  border:0!important;
+  margin:0!important;
+  padding:0!important;
+  background:#050609!important;
+  color-scheme:dark;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+.youtube-player-loading {
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 50% 43%,rgba(100,13,31,.22),transparent 55%),#050609;
+}
+.live-channel-bug {
+  z-index:8!important;
+  top:12px!important;
+  left:14px!important;
+  width:clamp(112px,21%,180px)!important;
+  min-height:32px;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:5px 9px!important;
+  border-left:2px solid #f04458!important;
+  background:linear-gradient(90deg,rgba(4,8,13,.86),rgba(4,8,13,.1))!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.live-channel-bug .live-channel-logo {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:54px!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:drop-shadow(0 2px 7px rgba(0,0,0,.78)) drop-shadow(0 0 8px rgba(238,25,49,.18));
+}
+.live-center-brand {
+  position:absolute!important;
+  z-index:6!important;
+  inset:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  pointer-events:none!important;
+  opacity:.96;
+  visibility:visible!important;
+  transition:opacity .45s ease,transform .45s ease!important;
+  transform:scale(1);
+}
+.live-center-brand img {
+  display:block!important;
+  width:min(56%,360px)!important;
+  max-width:56%!important;
+  max-height:31%!important;
+  height:auto!important;
+  object-fit:contain!important;
+  opacity:1!important;
+  filter:drop-shadow(0 8px 21px rgba(0,0,0,.66)) drop-shadow(0 0 17px rgba(228,17,43,.25));
+}
+.live-center-brand span {
+  display:block!important;
+  color:rgba(255,255,255,.8)!important;
+  font:800 clamp(7px,.85vw,11px)/1.2 Inter,Arial,sans-serif!important;
+  letter-spacing:.24em!important;
+  text-align:center!important;
+  text-shadow:0 2px 8px #000!important;
+}
+.live-screen[data-player-verified="true"] .live-center-brand {
+  opacity:.24!important;
+  transform:scale(.86)!important;
+}
+.live-screen[data-player-verified="false"] .live-video-poster {
+  opacity:1!important;
+  visibility:visible!important;
+}
+.live-screen[data-player-verified="true"] .live-video-poster {
+  opacity:0!important;
+  visibility:hidden!important;
+}
+.broadcast-empty-overlay {
+  z-index:15!important;
+  background:rgba(4,6,10,.92)!important;
+  backdrop-filter:blur(5px);
+}
+.broadcast-empty-overlay .broadcast-empty-logo {
+  display:block!important;
+  width:min(55%,240px)!important;
+  max-height:82px!important;
+  height:auto!important;
+  object-fit:contain!important;
+  margin:0 0 8px!important;
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(238,26,50,.18));
+}
+@media(max-width:760px) {
+  .live-channel-bug {top:9px!important;left:9px!important;width:clamp(105px,28%,152px)!important;padding:4px 6px!important}
+  .live-channel-bug .live-channel-logo {max-height:42px!important}
+  .live-center-brand {gap:6px!important}
+  .live-center-brand img {width:min(64%,285px)!important;max-width:64%!important;max-height:28%!important}
+  .live-center-brand span {font-size:7px!important;letter-spacing:.16em!important}
+  .broadcast-empty-overlay .broadcast-empty-logo {width:min(66%,220px)!important;max-height:68px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .live-center-brand {transition:none!important}
+}
