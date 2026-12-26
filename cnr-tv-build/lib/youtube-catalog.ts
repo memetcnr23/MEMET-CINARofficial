@@ -64,6 +64,14 @@ function descriptionField(description: string, labels: string[]): string | null 
   return null;
 }
 
+function artistFromVideoTitle(title: string): string | null {
+  const match = title.match(/^\\s*(.{2,80}?)\\s+[-–—]\\s+(.{2,})$/);
+  if (!match) return null;
+  const artist = match[1].trim().replace(/\\s*\\((?:official|resmi|video|audio).*?\\)\\s*$/i, "").trim();
+  if (!artist || /^(official|resmi|music video|audio|lyrics?)$/i.test(artist)) return null;
+  return artist;
+}
+
 function descriptionCredit(description: string): string | null {
   const line = description.split(/\r?\n/).map((item) => item.trim()).find((item) =>
     /^(?:produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\s*[:：–-]/i.test(item)
@@ -221,6 +229,7 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
         id: video.id as string,
         title,
         artist: descriptionField(description, ["artist", "artist name", "sanatçı", "performer"]) ||
+          artistFromVideoTitle(title) ||
           video.snippet?.channelTitle?.trim() || "Bilinmeyen Sanatçı",
         category: categoryByVideoId.get(video.id as string) || categoryFor(title, description),
         videoType: videoTypeFor(title, description),
