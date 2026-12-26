@@ -94,7 +94,7 @@ export default function AzMetExactLowerThird({
       <iframe
         ref={iframeRef}
         title="AZMET TV® orijinal 3D alt bant"
-        src="/api/azmet-lower-third?manual=1&dur=3.2&hold=4.5&gap=0&loop=0"
+        src="/api/azmet-lower-third?manual=1&dur=3.3&hold=4.8&gap=0&loop=0"
         onLoad={() => setReady(true)}
         allow="autoplay"
         scrolling="no"
