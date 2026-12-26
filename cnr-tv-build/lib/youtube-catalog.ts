@@ -231,14 +231,15 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
         id: video.id as string,
         title,
         songTitle: (() => {
-          const firstSegment = title.split(/\\s*[|•]\\s*/)[0]?.trim() || title;
-          const split = firstSegment.match(/^(.{2,80}?)\\s+[-–—]\\s+(.{2,})$/);
+          const firstSegment = title.split(/\s*[|•]\s*/)[0]?.trim() || title;
+          const split = firstSegment.match(/^(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
           const raw = split ? split[2] : firstSegment;
           return raw
-            .replace(/\\s*[[(](?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|4k|hd)[^\\])]*[)\\]]\\s*$/i, "")
-            .replace(/\\s+(?:official music video|official video|music video|lyric video|lyrics?|official audio|audio|visualizer)\\s*$/i, "")
-            .replace(/\\s+#\\w+(?:\\s+#\\w+)*\\s*$/g, "")
-            .replace(/\\s+/g, " ")
+            .replace(/\s*\((?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|4k|hd)[^)]*\)\s*$/i, "")
+            .replace(/\s*\[(?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|4k|hd)[^\]]*\]\s*$/i, "")
+            .replace(/\s+(?:official music video|official video|music video|lyric video|lyrics?|official audio|audio|visualizer)\s*$/i, "")
+            .replace(/\s+#\w+(?:\s+#\w+)*\s*$/g, "")
+            .replace(/\s+/g, " ")
             .trim();
         })(),
         artist: descriptionField(description, ["artist", "artist name", "sanatçı", "performer"]) ||
