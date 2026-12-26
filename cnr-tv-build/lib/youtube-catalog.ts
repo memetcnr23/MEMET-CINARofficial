@@ -66,7 +66,7 @@ function descriptionField(description: string, labels: string[]): string | null 
 
 function descriptionCredit(description: string): string | null {
   const line = description.split(/\r?\n/).map((item) => item.trim()).find((item) =>
-    /^(?:directed by|director|produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\s*[:：–-]/i.test(item)
+    /^(?:produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\s*[:：–-]/i.test(item)
   );
   return line ? line.slice(0, 120) : null;
 }
@@ -220,7 +220,8 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
       return {
         id: video.id as string,
         title,
-        artist: video.snippet?.channelTitle?.trim() || "Bilinmeyen Sanatçı",
+        artist: descriptionField(description, ["artist", "artist name", "sanatçı", "performer"]) ||
+          video.snippet?.channelTitle?.trim() || "Bilinmeyen Sanatçı",
         category: categoryByVideoId.get(video.id as string) || categoryFor(title, description),
         videoType: videoTypeFor(title, description),
         publishedAt: video.snippet?.publishedAt || null,
