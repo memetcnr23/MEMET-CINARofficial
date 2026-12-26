@@ -380,7 +380,6 @@ export default function BroadcastApp() {
     setPlayerVerified(false);
     setPlayerPlaying(false);
     setPlayerReady(false);
-    setYoutubeEmbedSrc("");
   }, [current?.id, current?.title, current?.artist]);
 
   useEffect(() => {
