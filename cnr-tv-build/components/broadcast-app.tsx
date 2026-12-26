@@ -800,8 +800,8 @@ export default function BroadcastApp() {
     }
 
     const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
-    // The uploaded HTML controls the exact motion: 3.2s open + 4.5s hold + 3.2s reverse close.
-    const cycleSeconds = 10.9;
+    // Keep the host schedule identical to the supplied HTML: 3.3s open + 4.8s hold + 3.3s reverse close.
+    const cycleSeconds = 11.4;
 
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
