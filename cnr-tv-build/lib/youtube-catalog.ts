@@ -65,9 +65,9 @@ function descriptionField(description: string, labels: string[]): string | null 
 }
 
 function artistFromVideoTitle(title: string): string | null {
-  const match = title.match(/^\\s*(.{2,80}?)\\s+[-–—]\\s+(.{2,})$/);
+  const match = title.match(/^\s*(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
   if (!match) return null;
-  const artist = match[1].trim().replace(/\\s*\\((?:official|resmi|video|audio).*?\\)\\s*$/i, "").trim();
+  const artist = match[1].trim().replace(/\s*\((?:official|resmi|video|audio).*?\)\s*$/i, "").trim();
   if (!artist || /^(official|resmi|music video|audio|lyrics?)$/i.test(artist)) return null;
   return artist;
 }
