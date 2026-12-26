@@ -713,34 +713,26 @@ export default function BroadcastApp() {
       const playerHost = document.getElementById("cnr-live-player");
       if (!playerHost) return;
 
-      // Build the iframe first so Android receives the required Referer policy
-      // before the first YouTube request, while keeping the outer player layer stable.
+      // Let the official YouTube IFrame API create and own its iframe.
+      // The stable host stays in our layout, so cover, logo and controls never disappear.
       playerHost.replaceChildren();
-      const playerFrame = document.createElement("iframe");
-      playerFrame.id = "cnr-live-player-frame";
-      playerFrame.className = "youtube-player-frame";
-      playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
-      playerFrame.referrerPolicy = "strict-origin";
-      playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
-      playerFrame.allowFullscreen = true;
-      playerFrame.width = "100%";
-      playerFrame.height = "100%";
-      playerFrame.loading = "eager";
-
-      const embedUrl = new URL(`https://www.youtube.com/embed/${encodeURIComponent(currentItem.clip.id)}`);
-      embedUrl.searchParams.set("enablejsapi", "1");
-      embedUrl.searchParams.set("autoplay", "1");
-      embedUrl.searchParams.set("mute", "1");
-      embedUrl.searchParams.set("playsinline", "1");
-      embedUrl.searchParams.set("controls", "0");
-      embedUrl.searchParams.set("rel", "0");
-      embedUrl.searchParams.set("origin", window.location.origin);
-      embedUrl.searchParams.set("widget_referrer", window.location.href);
-      playerFrame.src = embedUrl.toString();
-      playerHost.appendChild(playerFrame);
-
-      // Attach the official IFrame Player API to the already-loaded, identified iframe.
-      playerRef.current = new window.YT.Player("cnr-live-player-frame", {
+      playerRef.current = new window.YT.Player("cnr-live-player", {
+        videoId: currentItem.clip.id,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          rel: 0,
+          playsinline: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          hl: "tr",
+          enablejsapi: 1,
+          origin: window.location.origin,
+          widget_referrer: window.location.href,
+          modestbranding: 1
+        },
         events: {
           onReady: (event) => {
             setPlayerError("");
@@ -750,7 +742,7 @@ export default function BroadcastApp() {
             if (playerFrame) {
               // YouTube requires a usable HTTP Referer for embedded-player identity.
               // Android browsers/WebViews can otherwise return error 153 or a blank player.
-              playerFrame.referrerPolicy = "strict-origin";
+              playerFrame.referrerPolicy = "strict-origin-when-cross-origin";
               playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
               playerFrame.allowFullscreen = true;
               playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
@@ -839,7 +831,7 @@ export default function BroadcastApp() {
           iframe &&
           iframe.isConnected &&
           iframe.getAttribute("src")?.includes("youtube") &&
-          iframe.referrerPolicy === "strict-origin"
+          iframe.referrerPolicy === "strict-origin-when-cross-origin"
         );
         if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0 && iframeLoaded) {
           verified = true;
