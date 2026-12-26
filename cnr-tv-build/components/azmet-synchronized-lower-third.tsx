@@ -12,7 +12,7 @@ const OPEN_MS = 3200;
 const HOLD_MS = 4500;
 const CLOSE_MS = 3200;
 const TOTAL_MS = OPEN_MS + HOLD_MS + CLOSE_MS;
-type Nodes = MutableRefObject<Record<string, HTMLDivElement | null>>;
+type Nodes = MutableRefObject<Record<string, HTMLElement | null>>;
 
 function clamp(value: number) { return Math.max(0, Math.min(1, value)); }
 function seg(value: number, from: number, to: number) { return clamp((value - from) / (to - from)); }
@@ -120,7 +120,7 @@ export default function AzMetSynchronizedLowerThird({ clip, cycleKey }: { clip: 
   const published = dateText(clip.publishedAt);
   const line1 = [clip.videoType || "Müzik Videosu", published ? "YOUTUBE YAYINI: "+published : null].filter(Boolean).join("  •  ");
   const line2 = [clip.album ? "ALBÜM: "+clip.album : null, clip.recordLabel ? "YAPIM: "+clip.recordLabel : null, clip.creditLine || (!clip.album&&!clip.recordLabel ? "KATEGORİ: "+(clip.category||"Müzik") : null)].filter(Boolean).join("  |  ");
-  const bind = (key:string) => (node:HTMLDivElement|null) => { nodes.current[key]=node; };
+  const bind = (key:string) => (node:HTMLElement|null) => { nodes.current[key]=node; };
 
   return (
     <div className="azmet-lt-stage" ref={hostRef} aria-hidden="true">
