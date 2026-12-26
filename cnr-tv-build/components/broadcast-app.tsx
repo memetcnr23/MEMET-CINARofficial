@@ -795,7 +795,8 @@ export default function BroadcastApp() {
 
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
-      const marker = elapsed >= 0 && elapsed < cycleSeconds
+      const startGraceSeconds = 0.2; // Compensate for the 100ms scheduler tick so reverse-close completes.
+      const marker = elapsed >= 0 && elapsed < cycleSeconds + startGraceSeconds
         ? "start:" + item.clip.id
         : elapsed >= duration - cycleSeconds && elapsed <= duration + 0.5
           ? "end:" + item.clip.id
@@ -816,7 +817,7 @@ export default function BroadcastApp() {
           ? "opening"
           : cycleElapsed < 7.7
             ? "holding"
-            : cycleElapsed < cycleSeconds
+            : cycleElapsed < cycleSeconds + startGraceSeconds
               ? "closing"
               : "hidden";
         if (phase !== lastPhase) {
@@ -825,7 +826,7 @@ export default function BroadcastApp() {
           if (phase === "hidden") setLowerActive(false);
           else setLowerActive(true);
         }
-      } else if (elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
+      } else if (elapsed > cycleSeconds + startGraceSeconds && elapsed < duration - cycleSeconds) {
         lowerWindowRef.current = "";
         lastPhase = "hidden";
         setLowerPhase("hidden");
