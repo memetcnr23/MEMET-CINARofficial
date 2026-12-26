@@ -12,7 +12,7 @@ services:
       - azmet-broadcast
   worker:
     build:
-      context: .
+      context: ..
       dockerfile: worker/Dockerfile
     container_name: azmet-tv-worker
     restart: unless-stopped
