@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  Activity, ArrowUpRight, BadgeCheck, Bell, CalendarDays, CalendarRange, Camera, Captions, Check, CloudSun,
+  Activity, Archive, ArrowUpRight, BadgeCheck, Bell, CalendarDays, CalendarRange, Camera, Captions, Check, CloudSun,
   ChevronDown, ChevronRight, Clock3, Disc3, ExternalLink, Expand, Heart,
   Home, Info, ListMusic, Menu, Mic2, MonitorPlay, Music2, Newspaper, Pause, Play,
   Radio, Search, Settings, Share2, Signal, Sparkles, Trophy, UserCircle2,
@@ -95,7 +95,7 @@ declare global {
 
 const SYMBOL_LOGO = "/azmet-symbol.webp";
 const BRAND_NAME = "AzMet TV®";
-const HLS_STREAM = process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
+const HLS_STREAM = process.env.NEXT_PUBLIC_AZMET_HLS_URL || process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
 // Default: HLS per-clip when available, YouTube embed fallback otherwise.
 // Set NEXT_PUBLIC_CNR_PLAYER_MODE=hls to enforce HLS-only mode.
 // Always keep the YouTube fallback available when no HLS manifest is configured.
@@ -136,6 +136,8 @@ const navItems = [
   { label: "Canlı Yayın", href: "/canli-yayin", icon: Radio },
   { label: "Yayın Akışı", href: "/yayin-akisi", icon: CalendarDays },
   { label: "Programlar", href: "/programlar", icon: LayersIcon },
+  { label: "Yayın Arşivi", href: "/yayin-arsivi", icon: Archive },
+  { label: "Yönetim Paneli", href: "/yonetim-paneli", icon: Settings },
   { label: "Müzik Listeleri", href: "/muzik-listeleri", icon: ListMusic },
   { label: "Sanatçılar", href: "/sanatcilar", icon: Users },
   { label: "İletişim", href: "/iletisim", icon: Camera },
