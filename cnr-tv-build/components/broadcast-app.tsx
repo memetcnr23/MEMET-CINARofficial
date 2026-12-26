@@ -343,6 +343,7 @@ export default function BroadcastApp() {
 
   useEffect(() => {
     lowerWindowRef.current = "";
+    setPlayerError("");
   }, [current?.id, current?.title, current?.artist]);
 
   useEffect(() => {
