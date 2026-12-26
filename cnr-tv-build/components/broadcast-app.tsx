@@ -291,6 +291,7 @@ export default function BroadcastApp() {
   const [muted, setMuted] = useState(true);
   const [playerPlaying, setPlayerPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const [playerError, setPlayerError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -709,6 +710,7 @@ export default function BroadcastApp() {
         },
         events: {
           onReady: (event) => {
+            setPlayerError("");
             playerReadyRef.current = true;
             loadedVideoRef.current = currentItem.clip.id;
             event.target.mute();
@@ -731,7 +733,11 @@ export default function BroadcastApp() {
             const captionsOn = localStorage.getItem("cnr-subtitles-enabled") === "true";
             try { event.target.setOption?.("captions", "track", captionsOn ? { languageCode: "tr" } : {}); } catch {}
           },
-          onError: () => notify("Bu klip oynatılamadı. Yayın sırası korunuyor; sıradaki senkron kontrol devam edecek.")
+          onError: () => {
+            setPlayerPlaying(false);
+            setPlayerError("Bu klip YouTube tarafından oynatılamadı. Yayın çizelgesi korunuyor ve sıradaki klip denenecek.");
+            notify("Klip oynatılamadı. Yayın sırası korunuyor.");
+          }
         }
       });
     };
@@ -1059,19 +1065,21 @@ export default function BroadcastApp() {
       {pageHeading("AZMET TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
       <section className="live-broadcast-layout">
         <div className="live-primary">
-          <div className="live-screen">
+          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"}>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
-            <div className="special-day-bug cnr-permanent-flag" aria-label="Atatürk 10 Kasım animasyonu">
-              <img
-                src="https://media.giphy.com/media/Sqs3q0jJuafiJ6FAUn/giphy.gif"
-                alt="Atatürk 10 Kasım animasyonu"
-                className="cnr-ataturk-gif"
-              />
-            </div>
-            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => setPlayerPlaying(true)} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} /> : <div id="cnr-live-player" className="youtube-video-host" />}
+            <div
+              className="live-video-poster"
+              aria-hidden="true"
+              style={{
+                backgroundImage: current
+                  ? `linear-gradient(90deg,rgba(5,9,15,.55),rgba(5,9,15,.08)),url("${thumb(current.id)}")`
+                  : undefined
+              }}
+            />
+            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => { setPlayerError(""); setPlayerPlaying(true); }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
-            {(!current || (Boolean(catalogError) && !playerPlaying)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>YAKINDA YAYINDAYIZ</b><span>AzMet TV yayın akışı hazırlanıyor.</span><small>Klipler yeniden yüklendiğinde yayın otomatik başlayacak.</small><strong>ÇOK YAKINDA · AZMET TV</strong></div>}
+            {(!current || (Boolean(catalogError) && !playerPlaying) || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "KLİP ŞU ANDA AÇILAMIYOR" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor. Video başladığında görüntü otomatik olarak açılacak.")}</span><small>{playerError ? "Yayın sırası korunuyor; sonraki klip otomatik denenecek." : "Görüntü yüklenirken klibin kapak görseli ekranda kalır."}</small><strong>AZMET TV® · ON AIR</strong></div>}
             {current && !playerPlaying && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
             <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
