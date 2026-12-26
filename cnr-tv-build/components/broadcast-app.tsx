@@ -1236,12 +1236,12 @@ export default function BroadcastApp() {
                 <iframe
                   id="cnr-live-player"
                   key={current?.id || "azmet-live-player"}
-                  src={youtubeEmbedSrc}
                   referrerPolicy="strict-origin-when-cross-origin"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
                   allowFullScreen
                   loading="eager"
                   title={`AzMet TV canlı yayın · ${current?.title || "Müzik yayını"}`}
+                  src={youtubeEmbedSrc}
                 />
               ) : (
                 <div className="youtube-player-loading" aria-hidden="true" />
