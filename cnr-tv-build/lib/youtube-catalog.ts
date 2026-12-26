@@ -55,7 +55,7 @@ function videoTypeFor(title: string, description: string): string {
 function descriptionField(description: string, labels: string[]): string | null {
   const names = labels.join("|");
   const pattern = new RegExp("^\\s*(?:" + names + ")\\s*[:：–-]\\s*(.+?)\\s*$", "i");
-  for (const line of description.split(/\\r?\\n/)) {
+  for (const line of description.split(/\r?\n/)) {
     const match = line.trim().match(pattern);
     if (match?.[1]) return match[1].trim().slice(0, 110);
   }
@@ -63,8 +63,8 @@ function descriptionField(description: string, labels: string[]): string | null 
 }
 
 function descriptionCredit(description: string): string | null {
-  const line = description.split(/\\r?\\n/).map((item) => item.trim()).find((item) =>
-    /^(?:directed by|director|produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\\s*[:：–-]/i.test(item)
+  const line = description.split(/\r?\n/).map((item) => item.trim()).find((item) =>
+    /^(?:directed by|director|produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\s*[:：–-]/i.test(item)
   );
   return line ? line.slice(0, 120) : null;
 }
