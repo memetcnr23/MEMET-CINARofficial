@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
-import AzMetSynchronizedLowerThird from "@/components/azmet-synchronized-lower-third";
+import AzMetClipLowerThird from "@/components/azmet-clip-lower-third";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,8 +23,10 @@ type Clip = {
   videoType?: string;
   publishedAt?: string | null;
   album?: string | null;
-  recordLabel?: string | null;
-  creditLine?: string | null;
+  releaseYear?: number | null;
+  label?: string | null;
+  director?: string | null;
+  credits?: string | null;
   durationSeconds: number;
   hlsUrl?: string | null;
 };
@@ -302,6 +304,7 @@ export default function BroadcastApp() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [lowerKey, setLowerKey] = useState(0);
   const [lowerActive, setLowerActive] = useState(false);
+  const [lowerPhase, setLowerPhase] = useState<"hidden" | "opening" | "holding" | "closing">("hidden");
   const [subtitleEnabled, setSubtitleEnabled] = useState(false);
   const [clock, setClock] = useState(new Date());
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
@@ -321,10 +324,11 @@ export default function BroadcastApp() {
   nowRef.current = nowPlaying;
 
   useEffect(() => {
-    if (!current) { setLowerActive(false); return; }
+    if (!current) { setLowerActive(false); setLowerPhase("hidden"); return; }
     // Reset the lower third on a track change; the schedule window below
     // decides whether it should appear during the first/last 10.9 seconds.
     setLowerActive(false);
+    setLowerPhase("hidden");
     lowerWindowRef.current = "";
     setLowerKey((value) => value + 1);
   }, [current?.id, current?.title, current?.artist]);
@@ -779,30 +783,62 @@ export default function BroadcastApp() {
 
   useEffect(() => {
     const item = nowPlaying?.current;
-    if (!item) { setLowerActive(false); return; }
-    let hideTimer: number | undefined;
+    if (!item) {
+      setLowerActive(false);
+      setLowerPhase("hidden");
+      return;
+    }
+
     const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
-    const cardDuration = 10.9; // 3.2s exact open + 4.5s hold + 3.2s exact reverse close
+    const cycleSeconds = 10.9; // 3.2s opening + 4.5s hold + 3.2s exact reverse closing
+    const phaseTimers: number[] = [];
+    const clearPhaseTimers = () => {
+      phaseTimers.forEach((timerId) => window.clearTimeout(timerId));
+      phaseTimers.length = 0;
+    };
+
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
-      const marker = elapsed >= 0 && elapsed <= cardDuration ? "start:" + item.clip.id
-        : elapsed >= duration - cardDuration && elapsed <= duration + 0.5 ? "end:" + item.clip.id : "";
+      const marker = elapsed >= 0 && elapsed <= cycleSeconds
+        ? "start:" + item.clip.id
+        : elapsed >= duration - cycleSeconds && elapsed <= duration + 0.5
+          ? "end:" + item.clip.id
+          : "";
+
       if (marker && marker !== lowerWindowRef.current) {
         lowerWindowRef.current = marker;
+        clearPhaseTimers();
         setLowerKey((value) => value + 1);
         setLowerActive(true);
-        if (hideTimer) window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(() => setLowerActive(false), 10900);
+        setLowerPhase("opening");
+        phaseTimers.push(window.setTimeout(() => setLowerPhase("holding"), 3200));
+        phaseTimers.push(window.setTimeout(() => setLowerPhase("closing"), 7700));
+        phaseTimers.push(window.setTimeout(() => {
+          setLowerPhase("hidden");
+          setLowerActive(false);
+        }, 10900));
       }
-      if (!marker && elapsed > cardDuration && elapsed < duration - cardDuration) {
+
+      if (!marker && elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
         lowerWindowRef.current = "";
+        clearPhaseTimers();
+        setLowerPhase("hidden");
         setLowerActive(false);
       }
-      if (elapsed > duration + 1) setLowerActive(false);
+
+      if (elapsed > duration + 1) {
+        clearPhaseTimers();
+        setLowerPhase("hidden");
+        setLowerActive(false);
+      }
     };
+
     tick();
     const timer = window.setInterval(tick, 250);
-    return () => { window.clearInterval(timer); if (hideTimer) window.clearTimeout(hideTimer); };
+    return () => {
+      window.clearInterval(timer);
+      clearPhaseTimers();
+    };
   }, [nowPlaying?.current.clip.id, nowPlaying?.current.startsAt, nowPlaying?.current.endsAt]);
 
   const filteredClips = useMemo(() => clips.filter((clip) => {
@@ -1060,7 +1096,7 @@ export default function BroadcastApp() {
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
             {lowerActive && playerPlaying && current && (
-              <AzMetSynchronizedLowerThird clip={current} cycleKey={lowerKey} />
+              <AzMetClipLowerThird key={lowerKey} clip={current} phase={lowerPhase} />
             )}
           </div>
           <div className="broadcast-controls">
