@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+<title id="title">AZMET TV® Premium Animated Music Video Lower Third — Ending</title>
+<desc id="desc">Transparent 1920 by 1080 broadcast overlay. Replace ARTIST NAME, SONG TITLE and ALBUM / YEAR / LABEL. Official AZMET TV logo is used as supplied.</desc>
+<defs>
+ <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#dce1e9"/><stop offset=".55" stop-color="#747c88"/><stop offset=".78" stop-color="#f5f7fa"/><stop offset="1" stop-color="#aab1bc"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff334a"/><stop offset=".5" stop-color="#d60020"/><stop offset="1" stop-color="#6e0010"/></linearGradient>
+ <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2028" stop-opacity=".97"/><stop offset=".48" stop-color="#090b11" stop-opacity=".96"/><stop offset="1" stop-color="#171921" stop-opacity=".97"/></linearGradient>
+ <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".47" stop-color="#ff243d" stop-opacity=".25"/><stop offset=".52" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-35%" width="165%" height="185%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dx="0" dy="13"/><feComponentTransfer><feFuncA type="linear" slope=".58"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="redGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="17"/></filter>
+ <clipPath id="panelClip"><path d="M0 0H1350L1321 150H0Z"/></clipPath>
+</defs>
+<style>
+ .logo{transform-box:fill-box;transform-origin:center;filter:url(#shadow);animation:logo 9s cubic-bezier(.18,.76,.2,1) both}
+ .panel{transform-box:fill-box;transform-origin:left center;filter:url(#shadow);animation:panel 9s cubic-bezier(.18,.76,.2,1) both}
+ .artist{animation:artist 9s ease both}
+ .song{animation:song 9s ease both}
+ .detail{animation:detail 9s ease both}
+ .line{stroke-dasharray:1350;stroke-dashoffset:1350;animation:draw 9s ease both}
+ .sweep{animation:sweep 9s ease-out both;mix-blend-mode:screen}
+ .small{font-family:Inter,Arial,sans-serif;font-weight:800;letter-spacing:5px}
+ .artistText{font-family:Inter,Arial,sans-serif;font-weight:800;letter-spacing:2px}
+ .songText{font-family:'Barlow Condensed',Rajdhani,Arial,sans-serif;font-weight:700;letter-spacing:3px}
+ @keyframes draw{0%,32%{stroke-dashoffset:1350;opacity:0}48%,76%{stroke-dashoffset:0;opacity:1}92%,100%{stroke-dashoffset:1350;opacity:0}}
+ 
+ @keyframes logo {0%{opacity:0;transform:translate(55px,12px) rotateY(55deg) scale(.86)}18%,75%{opacity:1;transform:none}88%{opacity:.7;transform:translateX(12px)}100%{opacity:0;transform:translateX(65px) scale(.93)}}
+ 
+ @keyframes panel {0%,19%{opacity:0;transform:translateX(55px) rotateY(48deg) scaleX(.05);clip-path:inset(0 0 0 100%)}42%{opacity:1;transform:none;clip-path:inset(0)}76%{opacity:1;transform:none;clip-path:inset(0)}92%,100%{opacity:0;transform:translateX(55px) scaleX(.08);clip-path:inset(0 100% 0 0)}}
+ @keyframes artist {0%,33%{opacity:0;transform:translateX(-35px);clip-path:inset(0 100% 0 0)}45%,76%{opacity:1;transform:none;clip-path:inset(0)}91%,100%{opacity:0;transform:translateX(-20px);clip-path:inset(0 100% 0 0)}}
+ @keyframes song {0%,42%{opacity:0;transform:translateY(22px);clip-path:inset(0 100% 0 0)}54%,76%{opacity:1;transform:none;clip-path:inset(0)}92%,100%{opacity:0;transform:translateY(-12px);clip-path:inset(0 100% 0 0)}}
+ @keyframes detail {0%,50%{opacity:0;transform:translateY(12px)}61%,76%{opacity:1;transform:none}89%,100%{opacity:0;transform:translateY(-9px)}}
+ @keyframes sweep {0%,72%{opacity:0;transform:translateX(-200px) skewX(-20deg)}85%{opacity:.9}99%,100%{opacity:0;transform:translateX(1900px) skewX(-20deg)}}
+ @media(prefers-reduced-motion:reduce){.logo,.panel,.artist,.song,.detail,.line,.sweep{animation-duration:1ms!important}}
+</style>
+<!-- Canvas outside this lower-third remains fully transparent. -->
+<g class="logo">
+ <ellipse cx="266" cy="908" rx="210" ry="89" fill="#ed001e" opacity=".14" filter="url(#redGlow)"/>
+ <image x="78" y="821" width="385" height="128" preserveAspectRatio="xMidYMid meet" href="https://cnr-muzik-tv.vercel.app/azmet-tv-logo.svg" xlink:href="https://cnr-muzik-tv.vercel.app/azmet-tv-logo.svg"/>
+ <path d="M84 966H440" stroke="url(#red)" stroke-width="3" opacity=".9"/>
+</g>
+<g class="panel" transform="translate(468 830)">
+ <path d="M0 0H1345L1310 148H0Z" fill="url(#panel)" stroke="#b9c0ca" stroke-opacity=".52" stroke-width="2"/>
+ <path d="M0 0H1345" stroke="#fff" stroke-opacity=".38" stroke-width="2"/>
+ <path d="M1 146H1310" stroke="url(#chrome)" stroke-opacity=".68" stroke-width="2"/>
+ <path d="M0 0V148" stroke="#ff1d39" stroke-width="5"/>
+ <path d="M8 9H1330" stroke="#fff" stroke-opacity=".06" stroke-width="1"/>
+ <path d="M0 141H1290" stroke="#ff1d39" stroke-opacity=".8" stroke-width="3"/>
+ <text x="1286" y="27" text-anchor="end" class="small" font-size="12" fill="#aeb4bf">AZMET TV<tspan fill="#ff465d">®</tspan> · MUSIC VIDEO IDENTIFICATION</text>
+ <g class="artist">
+  <path d="M38 48h17" stroke="#ff263f" stroke-width="4" stroke-linecap="round"/>
+  <text x="70" y="54" class="small" font-size="13" fill="#ff5368">ARTIST / SANATÇI</text>
+  <text x="70" y="88" class="artistText" font-size="29" fill="#fff" filter="url(#shadow)">ARTIST NAME</text>
+ </g>
+ <path class="line" d="M38 101H1260" stroke="url(#chrome)" stroke-width="1.5" fill="none"/>
+ <g class="song">
+  <text x="70" y="135" class="songText" font-size="34" fill="#f3f5f8">SONG TITLE</text>
+ </g>
+ <g class="detail">
+  <text x="1248" y="135" text-anchor="end" font-family="Inter,Arial,sans-serif" font-weight="600" font-size="13" letter-spacing="2" fill="#bdc4cf">ALBUM / YEAR / LABEL</text>
+ </g>
+</g>
+<g class="sweep">
+ <path d="M0 858H430L465 906H0Z" fill="url(#sweep)" opacity=".86"/>
+ <path d="M468 824H1825V975H468Z" fill="url(#sweep)" opacity=".72"/>
+</g>
+</svg>
