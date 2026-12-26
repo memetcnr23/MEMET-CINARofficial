@@ -1312,6 +1312,24 @@ export default function BroadcastApp() {
           <div className="mini-event-card"><span className="eyebrow">AZMET TV PROGRAMLARI</span><b>EFKAR GECESİ</b><span>Melodik ve duygusal seçki</span><Link href="/programlar">Programları keşfet <ChevronRight size={14} /></Link></div>
         </div>
       </section>
+      <section className="azmet-live-console" aria-label="Canlı yayın durumu">
+        <div className="azmet-live-console-main">
+          <div className="azmet-console-status"><i /> ON AIR <span>24 SAAT YAYIN HEDEFİ</span></div>
+          <small>ŞU ANDA YAYINDA</small>
+          <h2>{current?.artist || "AZMET TV"} <span>—</span> {current?.title || "Yayın kataloğu hazırlanıyor"}</h2>
+          <p>{currentHlsUrl ? "Özel HLS yayın kaynağı" : "Resmî YouTube oynatıcısı · HLS kaynağı henüz bağlanmadı"}</p>
+        </div>
+        <div className="azmet-live-console-stats">
+          <div><b>{clips.length}</b><span>KATALOG KLİBİ</span></div>
+          <div><b>{nowPlaying?.upcoming?.length || 0}</b><span>SIRADAKİ YAYIN</span></div>
+        </div>
+        <div className="azmet-live-console-actions">
+          <Link href="/canli-yayin"><Radio size={16} /> CANLI EKRAN</Link>
+          <Link href="/yayin-akisi"><CalendarDays size={16} /> YAYIN AKIŞI</Link>
+          <Link href="/yayin-arsivi"><Archive size={16} /> ARŞİV</Link>
+          <Link href="/yonetim-paneli"><Settings size={16} /> KONTROL</Link>
+        </div>
+      </section>
       <AdPlacement className="cnr-ad-home-top" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP || ""} label="AzMet TV sponsorlu alanı" format="horizontal" />
       <section className="quick-categories"><div className="section-title-row"><div><span className="eyebrow">TARZINI SEÇ</span><h2>Kategoriler</h2></div><Link href="/muzik-listeleri">Tüm listeler <ChevronRight size={15} /></Link></div><div className="category-grid">{categoryNames.slice(1).map((name, i) => <button className={"category-tile cat-color-" + i} key={name} onClick={() => { setSelectedCategory(name); router.push("/muzik-listeleri"); }}><span>{i === 0 ? <Mic2 /> : i === 1 ? <Activity /> : i === 2 ? <Disc3 /> : i === 3 ? <Heart /> : <Trophy />}</span><b>{name}</b><ChevronRight size={15} /></button>)}</div></section>
       <AdPlacement className="cnr-ad-home-mid" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_MID || ""} label="Öne çıkan içerikler arasında" format="horizontal" />
