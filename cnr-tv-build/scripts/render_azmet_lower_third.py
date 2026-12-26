@@ -63,31 +63,31 @@ def alpha_scaled(image: Image.Image, opacity: float) -> Image.Image:
 
 def vertical_gradient(size, top, bottom, alpha=255):
     width, height = size
-    img = Image.new("RGBA", size)
-    p = img.load()
-    for y in range(height):
-        t = y / max(1, height - 1)
-        rgba = tuple(int(top[i] * (1-t) + bottom[i] * t) for i in range(3)) + (alpha,)
-        for x in range(width):
-            p[x, y] = rgba
-    return img
+    column = Image.new("RGBA", (1, height))
+    column.putdata([
+        tuple(int(top[i] * (1 - y / max(1, height - 1)) + bottom[i] * (y / max(1, height - 1))) for i in range(3)) + (alpha,)
+        for y in range(height)
+    ])
+    return column.resize((width, height), Image.Resampling.BILINEAR)
 
 def text_with_gradient(canvas: Image.Image, text: str, xy, fnt, colors, max_width=None):
-    mask = Image.new("L", canvas.size, 0)
-    md = ImageDraw.Draw(mask)
     x, y = xy
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     if max_width:
-        while fnt.size > 12 and md.textbbox((0, 0), text, font=fnt)[2] > max_width:
+        while fnt.size > 12 and probe.textbbox((0, 0), text, font=fnt)[2] > max_width:
             fnt = font(FONT_BOLD, fnt.size - 1)
-    md.text((x + 2, y + 3), text, font=fnt, fill=110, stroke_width=0)
-    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(5)))
-    canvas.alpha_composite(shadow)
-    mask = Image.new("L", canvas.size, 0)
-    ImageDraw.Draw(mask).text((x, y), text, font=fnt, fill=255)
-    grad = vertical_gradient(canvas.size, colors[0], colors[1])
+    left, top, right, bottom = probe.textbbox((0, 0), text, font=fnt)
+    pad = 9
+    width, height = max(1, right-left+pad*2), max(1, bottom-top+pad*2)
+    mask = Image.new("L", (width, height), 0)
+    md = ImageDraw.Draw(mask)
+    md.text((pad-left, pad-top), text, font=fnt, fill=255)
+    shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(4)))
+    canvas.alpha_composite(shadow, (x+2, y+3))
+    grad = vertical_gradient((width, height), colors[0], colors[1])
     grad.putalpha(mask)
-    canvas.alpha_composite(grad)
+    canvas.alpha_composite(grad, (x, y))
 
 def panel_layer(pw: int) -> Image.Image:
     x0, y0, h = 462, 832, 154
