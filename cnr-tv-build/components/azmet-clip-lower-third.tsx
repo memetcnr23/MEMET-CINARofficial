@@ -7,7 +7,9 @@ export type AzMetLowerThirdPhase = "hidden" | "opening" | "holding" | "closing";
 export type AzMetLowerThirdClip = {
   id: string;
   title: string;
+  songTitle?: string;
   artist: string;
+  publisher?: string | null;
   category: string;
   videoType?: string;
   publishedAt?: string | null;
@@ -40,6 +42,7 @@ export default function AzMetClipLowerThird({
     clip.label ? `YAPIM: ${clip.label}` : "",
     clip.director ? `YÖNETMEN: ${clip.director}` : "",
     clip.credits ? `KREDİ: ${clip.credits}` : "",
+    clip.publisher ? `YAYINCI: ${clip.publisher}` : "",
   ].filter(Boolean);
 
   return (
@@ -86,7 +89,7 @@ export default function AzMetClipLowerThird({
               <div className="azmet-lt-divider" data-azmet-motion aria-hidden="true" />
               <div className="azmet-lt-title-mask">
                 <div className="azmet-lt-title-track" data-azmet-motion>
-                  <strong>{clip.title || "İsimsiz Klip"}</strong>
+                  <strong>{clip.songTitle || clip.title || "İsimsiz Klip"}</strong>
                 </div>
               </div>
             </div>
