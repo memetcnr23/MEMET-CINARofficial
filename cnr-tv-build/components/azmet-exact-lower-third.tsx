@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 type ClipData = {
   id: string;
@@ -70,7 +70,7 @@ export default function AzMetExactLowerThird({
       className="azmet-premium-lt"
       data-phase={phase}
       aria-hidden="true"
-      style={{ "--azmet-timeline-offset": phase === "opening" ? `${Math.min(8.99, elapsed)}s` : "0s" } as React.CSSProperties}
+      style={{ "--azmet-timeline-offset": phase === "opening" ? `${Math.min(8.99, elapsed)}s` : "0s" } as CSSProperties}
     >
       <div className="azmet-premium-lt__rig">
         <div className="azmet-premium-lt__logo">
