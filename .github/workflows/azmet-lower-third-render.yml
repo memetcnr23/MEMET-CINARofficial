@@ -1,0 +1,40 @@
+name: Render AZMET TV transparent lower-third exports
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cnr-tv-build/scripts/render_azmet_lower_third.py"
+      - ".github/workflows/azmet-lower-third-render.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install Pillow CairoSVG
+      - name: Render opening and ending packages
+        run: python cnr-tv-build/scripts/render_azmet_lower_third.py
+      - name: Commit exported animation files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cnr-tv-build/public/graphics/azmet-tv-lower-third-opening.* cnr-tv-build/public/graphics/azmet-tv-lower-third-ending.*
+          if git diff --cached --quiet; then
+            echo "No generated asset changes."
+            exit 0
+          fi
+          git commit -m "Render AZMET TV transparent lower-third exports"
+          git push
