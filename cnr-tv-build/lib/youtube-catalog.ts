@@ -66,12 +66,36 @@ function descriptionField(description: string, labels: string[]): string | null 
   return null;
 }
 
+function titlePrefix(title: string): string {
+  return title.split(/\s*[|•]\s*/)[0]?.trim() || title.trim();
+}
+
 function artistFromVideoTitle(title: string): string | null {
-  const match = title.match(/^\s*(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
-  if (!match) return null;
-  const artist = match[1].trim().replace(/\s*\((?:official|resmi|video|audio).*?\)\s*$/i, "").trim();
-  if (!artist || /^(official|resmi|music video|audio|lyrics?)$/i.test(artist)) return null;
+  const base = titlePrefix(title);
+  const quoted = base.match(/^\s*(.{2,80}?)\s+[“"‘'](.+?)[”"’']/);
+  if (quoted?.[1]) {
+    const artist = quoted[1].trim();
+    if (artist && !/^(official|resmi|resmî|music video|audio|lyrics?)$/i.test(artist)) return artist;
+  }
+  const split = base.match(/^\s*(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
+  if (!split) return null;
+  const artist = split[1].trim().replace(/\s*\((?:official|resmi|resmî|video|audio).*?\)\s*$/i, "").trim();
+  if (!artist || /^(official|resmi|resmî|music video|audio|lyrics?)$/i.test(artist)) return null;
   return artist;
+}
+
+function songTitleFromVideoTitle(title: string): string {
+  const base = titlePrefix(title);
+  const quoted = base.match(/^\s*(.{2,80}?)\s+[“"‘'](.+?)[”"’']/);
+  const split = base.match(/^\s*(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
+  const raw = quoted?.[2] || split?.[2] || base;
+  return raw
+    .replace(/\s*\((?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|color coded lyrics|4k|hd)[^)]*\)\s*$/i, "")
+    .replace(/\s*\[(?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|color coded lyrics|4k|hd)[^\]]*\]\s*$/i, "")
+    .replace(/\s+(?:official music video|official video|music video|lyric video|color coded lyrics|şarkı sözleri|resmî klip|resmi klip|official audio|audio|visualizer)\s*$/i, "")
+    .replace(/\s+#\w+(?:\s+#\w+)*\s*$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function descriptionCredit(description: string): string | null {
@@ -230,21 +254,9 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
       return {
         id: video.id as string,
         title,
-        songTitle: (() => {
-          const firstSegment = title.split(/\s*[|•]\s*/)[0]?.trim() || title;
-          const split = firstSegment.match(/^(.{2,80}?)\s+[-–—]\s+(.{2,})$/);
-          const raw = split ? split[2] : firstSegment;
-          return raw
-            .replace(/\s*\((?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|4k|hd)[^)]*\)\s*$/i, "")
-            .replace(/\s*\[(?:official|resmi|resmî|music video|video|audio|lyrics?|lyric video|visualizer|4k|hd)[^\]]*\]\s*$/i, "")
-            .replace(/\s+(?:official music video|official video|music video|lyric video|lyrics?|official audio|audio|visualizer)\s*$/i, "")
-            .replace(/\s+#\w+(?:\s+#\w+)*\s*$/g, "")
-            .replace(/\s+/g, " ")
-            .trim();
-        })(),
+        songTitle: songTitleFromVideoTitle(title),
         artist: descriptionField(description, ["artist", "artist name", "sanatçı", "performer"]) ||
-          artistFromVideoTitle(title) ||
-          video.snippet?.channelTitle?.trim() || "Bilinmeyen Sanatçı",
+          artistFromVideoTitle(title) || "Sanatçı bilgisi yok",
         publisher: video.snippet?.channelTitle?.trim() || null,
         category: categoryByVideoId.get(video.id as string) || categoryFor(title, description),
         videoType: videoTypeFor(title, description),

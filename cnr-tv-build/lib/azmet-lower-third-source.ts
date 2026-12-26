@@ -1,0 +1,25 @@
+import p1 from "@/lib/azmet-lower-third-payload-1";
+import p2 from "@/lib/azmet-lower-third-payload-2";
+import p3 from "@/lib/azmet-lower-third-payload-3";
+import p4 from "@/lib/azmet-lower-third-payload-4";
+import p5 from "@/lib/azmet-lower-third-payload-5";
+import p6 from "@/lib/azmet-lower-third-payload-6";
+import p7 from "@/lib/azmet-lower-third-payload-7";
+import p8 from "@/lib/azmet-lower-third-payload-8";
+import p9 from "@/lib/azmet-lower-third-payload-9";
+import p10 from "@/lib/azmet-lower-third-payload-10";
+import p11 from "@/lib/azmet-lower-third-payload-11";
+import p12 from "@/lib/azmet-lower-third-payload-12";
+import p13 from "@/lib/azmet-lower-third-payload-13";
+import p14 from "@/lib/azmet-lower-third-payload-14";
+import p15 from "@/lib/azmet-lower-third-payload-15";
+import p16 from "@/lib/azmet-lower-third-payload-16";
+import p17 from "@/lib/azmet-lower-third-payload-17";
+import p18 from "@/lib/azmet-lower-third-payload-18";
+import p19 from "@/lib/azmet-lower-third-payload-19";
+import p20 from "@/lib/azmet-lower-third-payload-20";
+import p21 from "@/lib/azmet-lower-third-payload-21";
+import p22 from "@/lib/azmet-lower-third-payload-22";
+import p23 from "@/lib/azmet-lower-third-payload-23";
+
+export const AZMET_LOWER_THIRD_BROTLI_BASE64 = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23;

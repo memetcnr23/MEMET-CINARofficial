@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
-import AzMetClipLowerThird from "@/components/azmet-clip-lower-third";
+import AzMetExactLowerThird from "@/components/azmet-exact-lower-third";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -305,8 +305,6 @@ export default function BroadcastApp() {
   const [darkMode, setDarkMode] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [lowerKey, setLowerKey] = useState(0);
-  const [lowerActive, setLowerActive] = useState(false);
-  const [lowerPhase, setLowerPhase] = useState<"hidden" | "opening" | "holding" | "closing">("hidden");
   const [subtitleEnabled, setSubtitleEnabled] = useState(false);
   const [clock, setClock] = useState(new Date());
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
@@ -343,13 +341,7 @@ export default function BroadcastApp() {
   nowRef.current = syncedNowPlaying;
 
   useEffect(() => {
-    if (!current) { setLowerActive(false); setLowerPhase("hidden"); return; }
-    // Reset the lower third on a track change; the schedule window below
-    // decides whether it should appear during the first/last 10.9 seconds.
-    setLowerActive(false);
-    setLowerPhase("hidden");
     lowerWindowRef.current = "";
-    setLowerKey((value) => value + 1);
   }, [current?.id, current?.title, current?.artist]);
 
   useEffect(() => {
@@ -803,19 +795,17 @@ export default function BroadcastApp() {
   useEffect(() => {
     const item = syncedNowPlaying?.current;
     if (!item) {
-      setLowerActive(false);
-      setLowerPhase("hidden");
+      lowerWindowRef.current = "";
       return;
     }
 
     const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
-    const cycleSeconds = 10.9; // 3.2s opening + 4.5s hold + 3.2s exact reverse closing
-    let lastPhase = "";
+    // The uploaded HTML controls the exact motion: 3.2s open + 4.5s hold + 3.2s reverse close.
+    const cycleSeconds = 10.9;
 
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
-      const startGraceSeconds = 0.2; // Compensate for the 100ms scheduler tick so reverse-close completes.
-      const marker = elapsed >= 0 && elapsed < cycleSeconds + startGraceSeconds
+      const marker = elapsed >= 0 && elapsed < cycleSeconds
         ? "start:" + item.clip.id
         : elapsed >= duration - cycleSeconds && elapsed <= duration + 0.5
           ? "end:" + item.clip.id
@@ -823,37 +813,11 @@ export default function BroadcastApp() {
 
       if (marker && marker !== lowerWindowRef.current) {
         lowerWindowRef.current = marker;
-        lastPhase = "";
         setLowerKey((value) => value + 1);
-        setLowerActive(true);
-      }
-
-      if (marker) {
-        const cycleElapsed = marker.startsWith("start:")
-          ? elapsed
-          : elapsed - (duration - cycleSeconds);
-        const phase = cycleElapsed < 3.2
-          ? "opening"
-          : cycleElapsed < 7.7
-            ? "holding"
-            : cycleElapsed < cycleSeconds + startGraceSeconds
-              ? "closing"
-              : "hidden";
-        if (phase !== lastPhase) {
-          lastPhase = phase;
-          setLowerPhase(phase);
-          if (phase === "hidden") setLowerActive(false);
-          else setLowerActive(true);
-        }
-      } else if (elapsed > cycleSeconds + startGraceSeconds && elapsed < duration - cycleSeconds) {
+      } else if (!marker && elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
         lowerWindowRef.current = "";
-        lastPhase = "hidden";
-        setLowerPhase("hidden");
-        setLowerActive(false);
       } else if (elapsed > duration + 1) {
-        lastPhase = "hidden";
-        setLowerPhase("hidden");
-        setLowerActive(false);
+        lowerWindowRef.current = "";
       }
     };
 
@@ -1105,20 +1069,15 @@ export default function BroadcastApp() {
               />
             </div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => setPlayerPlaying(true)} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} /> : <div id="cnr-live-player" className="youtube-video-host" />}
+            {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || (Boolean(catalogError) && !playerPlaying)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>YAKINDA YAYINDAYIZ</b><span>AzMet TV yayın akışı hazırlanıyor.</span><small>Klipler yeniden yüklendiğinde yayın otomatik başlayacak.</small><strong>ÇOK YAKINDA · AZMET TV</strong></div>}
-            <div className="live-channel-bug azmet-channel-bug" aria-label="AzMet TV kanal sembolü">
-              <AzMetFragmentMark />
-            </div>
             {current && !playerPlaying && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
             <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
-            {lowerActive && current && (
-              <AzMetClipLowerThird key={lowerKey} clip={current} phase={lowerPhase} />
-            )}
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>

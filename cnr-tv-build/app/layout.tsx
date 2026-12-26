@@ -5,7 +5,6 @@ import { isTelevisionBrowser } from "@/components/tv-browser-compat";
 import "./globals.css";
 import "./cnr-studio.css";
 import "./azmet-broadcast-refresh.css";
-import "./azmet-clip-lower-third.css";
 
 export const metadata: Metadata = {
   title: "AzMet TV® | Ritmin Adresi",
