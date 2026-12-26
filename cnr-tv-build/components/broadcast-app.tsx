@@ -58,7 +58,6 @@ type YTPlayer = {
   isMuted: () => boolean;
   getCurrentTime: () => number;
   getPlayerState: () => number;
-  getCurrentTime: () => number;
   getDuration: () => number;
   getVideoLoadedFraction: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
