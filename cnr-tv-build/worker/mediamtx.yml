@@ -1,0 +1,14 @@
+logLevel: info
+logDestinations: [stdout]
+rtmp: yes
+rtmpAddress: :1935
+hls: yes
+hlsAddress: :8888
+hlsVariant: fmp4
+hlsSegmentCount: 8
+hlsSegmentDuration: 4s
+hlsPartDuration: 1s
+hlsSegmentMaxSize: 50M
+paths:
+  azmet-live:
+    source: publisher
