@@ -6,6 +6,10 @@ export type YouTubeClip = {
   artist: string;
   category: string;
   videoType: string;
+  publishedAt?: string | null;
+  album?: string | null;
+  recordLabel?: string | null;
+  creditLine?: string | null;
   durationSeconds: number;
   hlsUrl?: string | null;
 };
@@ -18,7 +22,7 @@ type PlaylistItem = { contentDetails?: { videoId?: string } };
 type SearchItem = { id?: { videoId?: string } };
 type VideoItem = {
   id?: string;
-  snippet?: { title?: string; description?: string; channelTitle?: string; thumbnails?: Record<string, { width?: number; height?: number }> };
+  snippet?: { title?: string; description?: string; channelTitle?: string; publishedAt?: string; thumbnails?: Record<string, { width?: number; height?: number }> };
   status?: { embeddable?: boolean; privacyStatus?: string; madeForKids?: boolean };
   contentDetails?: { duration?: string };
 };
@@ -46,6 +50,23 @@ function videoTypeFor(title: string, description: string): string {
   if (/\b(audio|official audio|lyric audio)\b/.test(value)) return "Audio";
   if (/\b(official video|official music video|resmî klip|resmi klip|klip)\b/.test(value)) return "Resmî Klip";
   return "Müzik Videosu";
+}
+
+function descriptionField(description: string, labels: string[]): string | null {
+  const names = labels.join("|");
+  const pattern = new RegExp("^\\s*(?:" + names + ")\\s*[:：–-]\\s*(.+?)\\s*$", "i");
+  for (const line of description.split(/\\r?\\n/)) {
+    const match = line.trim().match(pattern);
+    if (match?.[1]) return match[1].trim().slice(0, 110);
+  }
+  return null;
+}
+
+function descriptionCredit(description: string): string | null {
+  const line = description.split(/\\r?\\n/).map((item) => item.trim()).find((item) =>
+    /^(?:directed by|director|produced by|producer|music by|lyrics by|written by|composed by|arranged by|arrangement|℗|©)\\s*[:：–-]/i.test(item)
+  );
+  return line ? line.slice(0, 120) : null;
 }
 
 async function youtube<T>(endpoint: string, params: Record<string, string>, apiKey: string): Promise<YouTubeResponse<T>> {
@@ -200,6 +221,10 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
         artist: video.snippet?.channelTitle?.trim() || "Bilinmeyen Sanatçı",
         category: categoryByVideoId.get(video.id as string) || categoryFor(title, description),
         videoType: videoTypeFor(title, description),
+        publishedAt: video.snippet?.publishedAt || null,
+        album: descriptionField(description, ["album", "album name", "albüm", "albüm adı"]),
+        recordLabel: descriptionField(description, ["label", "record label", "plak şirketi", "yapım"]),
+        creditLine: descriptionCredit(description),
         durationSeconds: parseDuration(video.contentDetails?.duration || "")
       };
     });
