@@ -36,6 +36,7 @@ export default function AzMetExactLowerThird({
 }) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
+  const initialCycleSent = useRef(false);
 
   const data = useMemo(() => {
     const info1 = [
@@ -71,6 +72,10 @@ export default function AzMetExactLowerThird({
   useEffect(() => {
     if (!ready) return;
     send("update");
+    if (!initialCycleSent.current) {
+      initialCycleSent.current = true;
+      send("cycle");
+    }
   }, [ready, data, send]);
 
   useEffect(() => {
