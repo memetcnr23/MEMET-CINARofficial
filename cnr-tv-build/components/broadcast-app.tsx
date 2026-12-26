@@ -297,6 +297,7 @@ export default function BroadcastApp() {
   const [playerReady, setPlayerReady] = useState(false);
   const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
+  const [youtubeEmbedSrc, setYoutubeEmbedSrc] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -346,11 +347,40 @@ export default function BroadcastApp() {
   const activeArtistSlug = pathname.startsWith("/sanatci/") ? decodeURIComponent(pathname.slice("/sanatci/".length).split("/")[0] || "") : "";
   nowRef.current = syncedNowPlaying;
 
+  // Create the YouTube iframe ourselves so its referrer policy is present
+  // before the first request (setting it in onReady is too late on Android).
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || !current?.id || currentHlsUrl) {
+      setYoutubeEmbedSrc("");
+      return;
+    }
+    const origin = window.location.origin;
+    const start = Math.max(0, Math.floor(nowRef.current?.current.offsetSeconds ?? 0));
+    const params = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      controls: "0",
+      disablekb: "1",
+      rel: "0",
+      playsinline: "1",
+      fs: "0",
+      iv_load_policy: "3",
+      cc_load_policy: "0",
+      hl: "tr",
+      enablejsapi: "1",
+      origin,
+      start: String(start)
+    });
+    setYoutubeEmbedSrc(`https://www.youtube.com/embed/${encodeURIComponent(current.id)}?${params.toString()}`);
+  }, [pathname, current?.id, currentHlsUrl]);
+
   useEffect(() => {
     lowerWindowRef.current = "";
     setPlayerError("");
     setPlayerVerified(false);
     setPlayerPlaying(false);
+    setPlayerReady(false);
+    setYoutubeEmbedSrc("");
   }, [current?.id, current?.title, current?.artist]);
 
   useEffect(() => {
@@ -702,56 +732,47 @@ export default function BroadcastApp() {
   }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id, playerReady]);
 
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !syncedNowPlaying?.current.clip) return;
+    if (
+      pathname !== "/canli-yayin" ||
+      HLS_ONLY ||
+      currentHlsUrl ||
+      !current?.id ||
+      !youtubeEmbedSrc ||
+      !youtubeEmbedSrc.includes(`/embed/${current.id}?`)
+    ) return;
+
     let disposed = false;
-    const active = syncedNowPlaying.current.clip;
+    let startupTimer: number | undefined;
+
     const init = () => {
       if (disposed || !window.YT?.Player || playerRef.current) return;
-      const data = nowRef.current;
-      const currentItem = data?.current;
-      if (!currentItem) return;
-      const playerHost = document.getElementById("cnr-live-player");
-      if (!playerHost) return;
+      const currentItem = nowRef.current?.current;
+      const playerFrame = document.getElementById("cnr-live-player") as HTMLIFrameElement | null;
+      if (!currentItem || !playerFrame) return;
 
-      // Let the official YouTube IFrame API create and own its iframe.
-      // The stable host stays in our layout, so cover, logo and controls never disappear.
-      playerHost.replaceChildren();
+      // Attach the official API to the existing iframe. Its src already has
+      // enablejsapi=1 and its referrerPolicy was set before navigation.
+      playerFrame.referrerPolicy = "strict-origin-when-cross-origin";
+      playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
+      playerFrame.allowFullscreen = true;
+      playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
+      playerFrame.loading = "eager";
+
       playerRef.current = new window.YT.Player("cnr-live-player", {
-        videoId: currentItem.clip.id,
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          disablekb: 1,
-          rel: 0,
-          playsinline: 1,
-          fs: 0,
-          iv_load_policy: 3,
-          cc_load_policy: 0,
-          hl: "tr",
-          enablejsapi: 1,
-          origin: window.location.origin,
-          widget_referrer: window.location.href,
-          modestbranding: 1
-        },
         events: {
           onReady: (event) => {
+            if (startupTimer !== undefined) window.clearTimeout(startupTimer);
             setPlayerError("");
             playerReadyRef.current = true;
             loadedVideoRef.current = currentItem.clip.id;
-            const playerFrame = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
-            if (playerFrame) {
-              // YouTube requires a usable HTTP Referer for embedded-player identity.
-              // Android browsers/WebViews can otherwise return error 153 or a blank player.
-              playerFrame.referrerPolicy = "strict-origin-when-cross-origin";
-              playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
-              playerFrame.allowFullscreen = true;
-              playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
-              playerFrame.setAttribute("loading", "eager");
-            }
             event.target.mute();
             setMuted(true);
-            const elapsed = Math.max(0, (Date.now() - Date.parse(data?.serverTime || new Date().toISOString())) / 1000);
-            event.target.seekTo(currentItem.offsetSeconds + elapsed, true);
+            const latest = nowRef.current;
+            const elapsed = latest
+              ? Math.max(0, (Date.now() - Date.parse(latest.serverTime)) / 1000)
+              : 0;
+            const target = Math.max(0, currentItem.offsetSeconds + elapsed);
+            try { event.target.seekTo(target, true); } catch {}
             event.target.playVideo();
             setPlayerReady(true);
           },
@@ -770,13 +791,14 @@ export default function BroadcastApp() {
             try { event.target.setOption?.("captions", "track", captionsOn ? { languageCode: "tr" } : {}); } catch {}
           },
           onError: (event) => {
+            if (startupTimer !== undefined) window.clearTimeout(startupTimer);
             const errorCode = Number(event?.data || 0);
             const reason = errorCode === 101 || errorCode === 150
               ? "Bu klibin YouTube tarafından site içinde oynatılmasına izin verilmiyor."
               : errorCode === 100
                 ? "Bu klip YouTube'da kaldırılmış veya gizli."
                 : errorCode === 153
-                  ? "YouTube oynatıcısı bu sayfadan gelen isteği doğrulayamadı."
+                  ? "YouTube oynatıcısı sayfanın kimliğini doğrulayamadı."
                   : "YouTube video akışını başlatamadı. İnternet bağlantısını kontrol edin.";
             setPlayerPlaying(false);
             setPlayerVerified(false);
@@ -786,6 +808,17 @@ export default function BroadcastApp() {
         }
       });
     };
+
+    // Never leave an empty white player rectangle if the iframe/API does not
+    // initialize. The dark cover and official channel logo remain visible.
+    startupTimer = window.setTimeout(() => {
+      if (!playerReadyRef.current && !disposed) {
+        setPlayerVerified(false);
+        setPlayerPlaying(false);
+        setPlayerError("YouTube video oynatıcısı başlatılamadı. Bağlantıyı yenileyip tekrar deneyin.");
+      }
+    }, 15000);
+
     if (window.YT?.Player) init();
     else {
       window.onYouTubeIframeAPIReady = init;
@@ -794,12 +827,17 @@ export default function BroadcastApp() {
         script.src = "https://www.youtube.com/iframe_api";
         script.async = true;
         script.dataset.cnrYtApi = "true";
-        script.onerror = () => notify("YouTube oynatıcı servisi yüklenemedi.");
+        script.onerror = () => {
+          setPlayerError("YouTube oynatıcı servisi yüklenemedi.");
+          notify("YouTube oynatıcı servisi yüklenemedi.");
+        };
         document.head.appendChild(script);
       }
     }
+
     return () => {
       disposed = true;
+      if (startupTimer !== undefined) window.clearTimeout(startupTimer);
       playerRef.current?.destroy();
       playerRef.current = null;
       playerReadyRef.current = false;
@@ -810,8 +848,7 @@ export default function BroadcastApp() {
       setPlayerReady(false);
       setPlayerPlaying(false);
     };
-  }, [pathname === "/canli-yayin", Boolean(nowPlaying?.current.clip?.id), Boolean(currentHlsUrl)]);
-
+  }, [pathname, current?.id, currentHlsUrl, youtubeEmbedSrc]);
   useEffect(() => {
     if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReady || !playerPlaying) return;
     const player = playerRef.current;
@@ -1167,7 +1204,9 @@ export default function BroadcastApp() {
       <section className="live-broadcast-layout">
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
-            <div className="live-channel-bug" aria-label="AzMet TV kanal logosu"><AzMetWordmark width={126} height={43} /></div>
+            <div className="live-channel-bug" aria-label="AzMet TV kanal logosu">
+              <img className="live-channel-logo" src="/azmet-tv-logo.svg" alt="AzMet TV®" draggable={false} />
+            </div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
               className="live-video-poster"
@@ -1178,6 +1217,10 @@ export default function BroadcastApp() {
                   : undefined
               }}
             />
+            <div className="live-center-brand" aria-hidden="true">
+              <img src="/azmet-tv-logo.svg" alt="" draggable={false} />
+              <span>AZMET TV® · TÜRKİYE'NİN MÜZİK TELEVİZYONU</span>
+            </div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
               setPlayerError("");
               setPlayerPlaying(true);
@@ -1189,10 +1232,33 @@ export default function BroadcastApp() {
               };
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
-            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host"><div id="cnr-live-player" className="youtube-player-mount" /></div>}
+            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
+              {youtubeEmbedSrc ? (
+                <iframe
+                  id="cnr-live-player"
+                  key={current?.id || "azmet-live-player"}
+                  src={youtubeEmbedSrc}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
+                  allowFullScreen
+                  loading="eager"
+                  title={`AzMet TV canlı yayın · ${current?.title || "Müzik yayını"}`}
+                />
+              ) : (
+                <div className="youtube-player-loading" aria-hidden="true" />
+              )}
+            </div>}
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} offsetSeconds={syncedNowPlaying?.current.offsetSeconds ?? 0} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
-            {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span><small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>{current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}<strong>AZMET TV® · ON AIR</strong></div>}
+            {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
+              <img className="broadcast-empty-logo" src="/azmet-tv-logo.svg" alt="AzMet TV®" />
+              <Radio size={28} />
+              <b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b>
+              <span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span>
+              <small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>
+              {current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}
+              <strong>AZMET TV® · ON AIR</strong>
+            </div>}
             {current && !playerVerified && !playerError && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
             <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
