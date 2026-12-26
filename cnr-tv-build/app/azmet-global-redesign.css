@@ -297,6 +297,61 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .az-card-cover{overflow:hidden;border-radius:0}
 .az-archive-tools input,.az-archive-tools select{background:#07131d;border:1px solid var(--line);border-radius:3px;color:var(--text)}
 
+
+/* HARD VIDEO COVER — white iframe canvas is never exposed before decoded video is verified */
+.live-screen{background:#03070b!important;isolation:isolate!important}
+.live-screen .youtube-video-host,
+.live-screen .cnr-hls-video{
+  z-index:1!important;
+  background:#03070b!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  visibility:visible!important;
+}
+.live-screen .youtube-video-host iframe{
+  background:#03070b!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  visibility:visible!important;
+  border:0!important;
+}
+.live-screen .live-video-poster{
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:5!important;
+  opacity:1!important;
+  visibility:visible!important;
+  background-color:#07131b!important;
+  background-size:cover!important;
+  background-position:center!important;
+}
+.live-screen .live-video-poster:after{
+  background:linear-gradient(180deg,rgba(2,8,12,.16),rgba(2,8,12,.12) 42%,rgba(2,8,12,.78))!important;
+}
+.live-screen[data-player-verified="true"] .youtube-video-host,
+.live-screen[data-player-verified="true"] .cnr-hls-video{
+  z-index:2!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  visibility:visible!important;
+}
+.live-screen[data-player-verified="true"] .youtube-video-host iframe{
+  opacity:1!important;
+  pointer-events:auto!important;
+  visibility:visible!important;
+}
+.live-screen[data-player-verified="true"] .live-video-poster{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+.live-screen .live-channel-bug{z-index:8!important}
+.live-screen .screen-top,.live-screen .screen-bottom{z-index:8!important}
+.live-screen .azmet-exact-lower-third-host{z-index:12!important}
+.live-screen .broadcast-empty-overlay{z-index:15!important}
+.live-screen .screen-start{z-index:16!important}
+
 /* Responsive studio console */
 @media(max-width:1100px){
   .live-broadcast-layout{grid-template-columns:minmax(0,1.4fr) minmax(260px,.85fr)}
