@@ -341,3 +341,56 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   .page-content,.clip-card,.program-card,.artist-card,.nav-link{animation:none!important;transition:none!important}
 }
+
+/* Mobile-first navigation rail and account screens */
+.mobile-titlebar{display:none}
+.cnr-profile-page,.cnr-profile-shell{color:var(--text)}
+.cnr-profile-shell,.cnr-profile-hero,.cnr-account-card{
+  border-color:var(--line)!important;border-radius:20px!important;
+  background:linear-gradient(145deg,#182536,#0b131e)!important;
+  box-shadow:var(--shadow-card)!important
+}
+.cnr-account-tabs button,.profile-tabs button{border-radius:10px}
+.cnr-account-tabs button.active,.profile-tabs button.active{background:rgba(235,54,80,.16);color:#ff8796}
+.cnr-account-field label,.profile-edit label{color:#aab7c7}
+.cnr-account-input,.cnr-account-textarea,.profile-edit input,.profile-edit textarea{
+  border:1px solid var(--line)!important;border-radius:11px!important;background:#09131f!important;color:#f5f7fb!important
+}
+.legal-page{max-width:920px;margin:0 auto;padding:24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(22,32,46,.9),rgba(10,16,25,.96));box-shadow:var(--shadow-card)}
+.legal-page h1,.legal-page h2{color:#f4f7fb}
+.legal-page p,.legal-page li{color:#aab6c5;line-height:1.8}
+.az-admin-login{max-width:480px;margin:8vh auto;padding:26px}
+.az-admin{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0}
+.az-admin-side{position:sticky;top:0;height:100vh;padding:22px 16px}
+.az-admin-main{min-width:0;padding:26px clamp(16px,3vw,42px)}
+.az-admin-top{padding:18px 20px;margin-bottom:20px}
+.az-metric-grid{gap:14px}
+.az-section-grid,.az-content-grid{gap:16px}
+.az-panel{padding:18px}
+.az-panel-head{margin-bottom:13px}
+.az-form input,.az-form select,.az-form textarea{width:100%;min-height:42px;padding:10px 12px}
+.az-table-row{background:rgba(8,14,22,.35)}
+.az-archive-header{padding:14px clamp(14px,3vw,42px)}
+.az-archive-content{max-width:1440px;margin:0 auto;padding:22px clamp(14px,3vw,42px)}
+.az-archive-header,.az-archive-footer{color:#9eacbd}
+@media(max-width:760px){
+  .top-header{display:none!important}
+  .mobile-titlebar{
+    position:sticky;top:0;z-index:85;display:flex!important;align-items:center;justify-content:space-between;
+    height:60px;padding:4px 13px;border-bottom:1px solid var(--line);
+    background:rgba(8,13,20,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)
+  }
+  .mobile-titlebar button{
+    width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);
+    border-radius:11px;background:linear-gradient(145deg,#172333,#0b121b);color:#e1e8f0
+  }
+  .mobile-titlebar>a{display:flex;align-items:center;justify-content:center;flex:1}
+  .mobile-titlebar .azmet-wordmark{width:142px!important;height:48px!important}
+  .az-admin{display:block}
+  .az-admin-side{position:relative;top:auto;width:100%;height:auto;padding:14px;border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+  .az-admin-main{padding:8px 0}
+  .az-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .az-section-grid,.az-content-grid{grid-template-columns:1fr}
+  .az-panel{padding:14px}
+  .legal-page{padding:17px;border-radius:15px}
+}
