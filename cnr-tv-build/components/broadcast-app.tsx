@@ -58,6 +58,9 @@ type YTPlayer = {
   isMuted: () => boolean;
   getCurrentTime: () => number;
   getPlayerState: () => number;
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  getVideoLoadedFraction: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getOptions?: (module?: string) => string[];
   getOption?: (module: string, option: string) => unknown;
@@ -67,6 +70,7 @@ type YTPlayer = {
 };
 type YTReadyEvent = { target: YTPlayer };
 type YTStateEvent = { data: number };
+type YTErrorEvent = { data: number };
 type HlsErrorData = { fatal: boolean; type: string };
 type HlsInstance = {
   loadSource: (src: string) => void;
@@ -87,12 +91,13 @@ declare global {
     YT?: {
       Player: new (elementId: string, options: {
         videoId: string;
+        host?: string;
         playerVars?: Record<string, string | number>;
         events?: {
           onReady?: (event: YTReadyEvent) => void;
           onStateChange?: (event: YTStateEvent) => void;
           onApiChange?: (event: YTReadyEvent) => void;
-          onError?: () => void;
+          onError?: (event: YTErrorEvent) => void;
         };
       }) => YTPlayer;
       PlayerState: { PLAYING: number; PAUSED: number; ENDED: number; CUED: number };
@@ -291,6 +296,7 @@ export default function BroadcastApp() {
   const [muted, setMuted] = useState(true);
   const [playerPlaying, setPlayerPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -344,6 +350,8 @@ export default function BroadcastApp() {
   useEffect(() => {
     lowerWindowRef.current = "";
     setPlayerError("");
+    setPlayerVerified(false);
+    setPlayerPlaying(false);
   }, [current?.id, current?.title, current?.artist]);
 
   useEffect(() => {
@@ -669,6 +677,7 @@ export default function BroadcastApp() {
       if (hlsInstanceRef.current === localHls) hlsInstanceRef.current = null;
       setPlayerReady(false);
       setPlayerPlaying(false);
+      setPlayerVerified(false);
     };
   }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id]);
 
@@ -704,10 +713,12 @@ export default function BroadcastApp() {
       if (!currentItem) return;
       playerRef.current = new window.YT.Player("cnr-live-player", {
         videoId: currentItem.clip.id,
+        host: "https://www.youtube-nocookie.com",
         playerVars: {
           autoplay: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1,
           fs: 0, iv_load_policy: 3, cc_load_policy: 0, hl: "tr",
-          enablejsapi: 1, origin: window.location.origin
+          enablejsapi: 1, origin: window.location.origin,
+          widget_referrer: window.location.href
         },
         events: {
           onReady: (event) => {
@@ -724,8 +735,9 @@ export default function BroadcastApp() {
           onStateChange: (event) => {
             const states = window.YT?.PlayerState;
             if (!states) return;
-            setPlayerPlaying(event.data === states.PLAYING);
-            if (event.data === states.PLAYING) {
+            const playing = event.data === states.PLAYING;
+            setPlayerPlaying(playing);
+            if (playing) {
               if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
               transitionTimerRef.current = window.setTimeout(() => setVideoTransitioning(false), 420);
             }
@@ -734,10 +746,19 @@ export default function BroadcastApp() {
             const captionsOn = localStorage.getItem("cnr-subtitles-enabled") === "true";
             try { event.target.setOption?.("captions", "track", captionsOn ? { languageCode: "tr" } : {}); } catch {}
           },
-          onError: () => {
+          onError: (event) => {
+            const errorCode = Number(event?.data || 0);
+            const reason = errorCode === 101 || errorCode === 150
+              ? "Bu klibin YouTube tarafından site içinde oynatılmasına izin verilmiyor."
+              : errorCode === 100
+                ? "Bu klip YouTube'da kaldırılmış veya gizli."
+                : errorCode === 153
+                  ? "YouTube oynatıcısı bu sayfadan gelen isteği doğrulayamadı."
+                  : "YouTube video akışını başlatamadı. İnternet bağlantısını kontrol edin.";
             setPlayerPlaying(false);
-            setPlayerError("Bu klip YouTube tarafından oynatılamadı. Yayın çizelgesi korunuyor ve sıradaki klip denenecek.");
-            notify("Klip oynatılamadı. Yayın sırası korunuyor.");
+            setPlayerVerified(false);
+            setPlayerError(reason);
+            notify(reason);
           }
         }
       });
@@ -767,6 +788,47 @@ export default function BroadcastApp() {
       setPlayerPlaying(false);
     };
   }, [pathname === "/canli-yayin", Boolean(nowPlaying?.current.clip?.id), Boolean(currentHlsUrl)]);
+
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReady || !playerPlaying) return;
+    const player = playerRef.current;
+    if (!player) return;
+
+    let previousTime = -1;
+    let startedAt = Date.now();
+    let verified = false;
+    let checks = 0;
+    const timer = window.setInterval(() => {
+      checks += 1;
+      try {
+        const currentTime = player.getCurrentTime();
+        const loaded = player.getVideoLoadedFraction();
+        if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0) {
+          verified = true;
+          setPlayerVerified(true);
+          setPlayerError("");
+          window.clearInterval(timer);
+          return;
+        }
+        previousTime = currentTime;
+
+        if (Date.now() - startedAt > 10000 && !verified) {
+          window.clearInterval(timer);
+          setPlayerVerified(false);
+          setPlayerPlaying(false);
+          setPlayerError("Video görüntüsü YouTube'dan gelmedi. Kapağı aşağıda tuttuk; klibi YouTube'da açarak izleyebilirsiniz.");
+        }
+      } catch {
+        if (checks > 12) {
+          window.clearInterval(timer);
+          setPlayerVerified(false);
+          setPlayerError("Oynatıcıdan görüntü doğrulaması alınamadı.");
+        }
+      }
+    }, 900);
+
+    return () => window.clearInterval(timer);
+  }, [pathname, current?.id, currentHlsUrl, playerReady, playerPlaying]);
 
   useEffect(() => {
     if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReadyRef.current) return;
@@ -946,6 +1008,7 @@ export default function BroadcastApp() {
     }
     player.unMute();
     player.playVideo();
+    setPlayerPlaying(true);
     setMuted(false);
     setSoundEnabled(true);
     localStorage.setItem("cnr-sound", "true");
@@ -1066,7 +1129,8 @@ export default function BroadcastApp() {
       {pageHeading("AZMET TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
       <section className="live-broadcast-layout">
         <div className="live-primary">
-          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"}>
+          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"}>
+            <div className="live-channel-bug" aria-label="AzMet TV kanal logosu"><AzMetWordmark width={126} height={43} /></div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
               className="live-video-poster"
@@ -1077,11 +1141,11 @@ export default function BroadcastApp() {
                   : undefined
               }}
             />
-            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => { setPlayerError(""); setPlayerPlaying(true); }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
+            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => { setPlayerError(""); setPlayerPlaying(true); setPlayerVerified(true); }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
-            {(!current || (Boolean(catalogError) && !playerPlaying) || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "KLİP ŞU ANDA AÇILAMIYOR" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor. Video başladığında görüntü otomatik olarak açılacak.")}</span><small>{playerError ? "Yayın sırası korunuyor; sonraki klip otomatik denenecek." : "Görüntü yüklenirken klibin kapak görseli ekranda kalır."}</small><strong>AZMET TV® · ON AIR</strong></div>}
-            {current && !playerPlaying && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
+            {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span><small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>{current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}<strong>AZMET TV® · ON AIR</strong></div>}
+            {current && !playerVerified && !playerError && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
             <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
             <div className="cnr-live-ticker" aria-live="off">
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
@@ -1373,7 +1437,7 @@ export default function BroadcastApp() {
       </aside>
       <main className="page-area">
         <div className="page-topline"><div className="breadcrumb"><Link href="/">AZMET TV</Link><ChevronRight size={13} /><span>{pageTitle(pathname)}</span></div><div className="topline-right"><span><i /> YAYIN SİSTEMİ AKTİF</span><button onClick={sharePage}><Share2 size={15} /> Paylaş</button></div></div>
-        <div className="page-content" key={pathname}>{content}</div>
+        <div className="page-content" data-route={pathname} key={pathname}>{content}</div>
         <footer className="site-footer"><div><AzMetWordmark width={150} height={51} /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
       </main>
     </div>
