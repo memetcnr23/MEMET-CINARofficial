@@ -7,6 +7,7 @@ import "./cnr-studio.css";
 import "./azmet-broadcast-refresh.css";
 import "./azmet-global-redesign.css";
 import "./azmet-noir-edition.css";
+import "./azmet-player-fix.css";
 import "./azmet-premium-lower-third.css";
 
 export const metadata: Metadata = {
