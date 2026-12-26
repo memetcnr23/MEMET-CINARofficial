@@ -38,3 +38,5 @@ jobs:
           fi
           git commit -m "Render AZMET TV transparent lower-third exports"
           git push
+
+# Re-render with the optimized frame compositor.
