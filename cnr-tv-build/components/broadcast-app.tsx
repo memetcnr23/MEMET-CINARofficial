@@ -791,15 +791,11 @@ export default function BroadcastApp() {
 
     const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
     const cycleSeconds = 10.9; // 3.2s opening + 4.5s hold + 3.2s exact reverse closing
-    const phaseTimers: number[] = [];
-    const clearPhaseTimers = () => {
-      phaseTimers.forEach((timerId) => window.clearTimeout(timerId));
-      phaseTimers.length = 0;
-    };
+    let lastPhase = "";
 
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
-      const marker = elapsed >= 0 && elapsed <= cycleSeconds
+      const marker = elapsed >= 0 && elapsed < cycleSeconds
         ? "start:" + item.clip.id
         : elapsed >= duration - cycleSeconds && elapsed <= duration + 0.5
           ? "end:" + item.clip.id
@@ -807,38 +803,43 @@ export default function BroadcastApp() {
 
       if (marker && marker !== lowerWindowRef.current) {
         lowerWindowRef.current = marker;
-        clearPhaseTimers();
+        lastPhase = "";
         setLowerKey((value) => value + 1);
         setLowerActive(true);
-        setLowerPhase("opening");
-        phaseTimers.push(window.setTimeout(() => setLowerPhase("holding"), 3200));
-        phaseTimers.push(window.setTimeout(() => setLowerPhase("closing"), 7700));
-        phaseTimers.push(window.setTimeout(() => {
-          setLowerPhase("hidden");
-          setLowerActive(false);
-        }, 10900));
       }
 
-      if (!marker && elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
+      if (marker) {
+        const cycleElapsed = marker.startsWith("start:")
+          ? elapsed
+          : elapsed - (duration - cycleSeconds);
+        const phase = cycleElapsed < 3.2
+          ? "opening"
+          : cycleElapsed < 7.7
+            ? "holding"
+            : cycleElapsed < cycleSeconds
+              ? "closing"
+              : "hidden";
+        if (phase !== lastPhase) {
+          lastPhase = phase;
+          setLowerPhase(phase);
+          if (phase === "hidden") setLowerActive(false);
+          else setLowerActive(true);
+        }
+      } else if (elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
         lowerWindowRef.current = "";
-        clearPhaseTimers();
+        lastPhase = "hidden";
         setLowerPhase("hidden");
         setLowerActive(false);
-      }
-
-      if (elapsed > duration + 1) {
-        clearPhaseTimers();
+      } else if (elapsed > duration + 1) {
+        lastPhase = "hidden";
         setLowerPhase("hidden");
         setLowerActive(false);
       }
     };
 
     tick();
-    const timer = window.setInterval(tick, 250);
-    return () => {
-      window.clearInterval(timer);
-      clearPhaseTimers();
-    };
+    const timer = window.setInterval(tick, 100);
+    return () => window.clearInterval(timer);
   }, [nowPlaying?.current.clip.id, nowPlaying?.current.startsAt, nowPlaying?.current.endsAt]);
 
   const filteredClips = useMemo(() => clips.filter((clip) => {
