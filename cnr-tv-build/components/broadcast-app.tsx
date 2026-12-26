@@ -802,7 +802,9 @@ export default function BroadcastApp() {
       try {
         const currentTime = player.getCurrentTime();
         const loaded = player.getVideoLoadedFraction();
-        if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0) {
+        const iframe = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
+        const iframeLoaded = Boolean(iframe && iframe.getAttribute("src")?.includes("youtube"));
+        if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0 && iframeLoaded) {
           verified = true;
           setPlayerVerified(true);
           setPlayerError("");
@@ -1135,7 +1137,7 @@ export default function BroadcastApp() {
       {pageHeading("AZMET TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
       <section className="live-broadcast-layout">
         <div className="live-primary">
-          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"}>
+          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
             <div className="live-channel-bug" aria-label="AzMet TV kanal logosu"><AzMetWordmark width={126} height={43} /></div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
@@ -1147,7 +1149,18 @@ export default function BroadcastApp() {
                   : undefined
               }}
             />
-            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={() => { setPlayerError(""); setPlayerPlaying(true); setPlayerVerified(true); }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
+            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
+              setPlayerError("");
+              setPlayerPlaying(true);
+              const video = event.currentTarget;
+              const verify = () => {
+                if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0 && video.videoHeight > 0) {
+                  setPlayerVerified(true);
+                }
+              };
+              if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
+              else window.setTimeout(verify, 300);
+            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div id="cnr-live-player" className="youtube-video-host" />}
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite"><Radio size={32} /><b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b><span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span><small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>{current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}<strong>AZMET TV® · ON AIR</strong></div>}
