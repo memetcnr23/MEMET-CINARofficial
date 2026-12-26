@@ -382,7 +382,7 @@
 .azmet-clip-lower-third.is-opening .azmet-lt-detail-track {animation-name:azmetLtDetailsOpen}
 .azmet-clip-lower-third.is-opening .azmet-lt-equalizer {animation-name:azmetLtEqualizerOpen}
 .azmet-clip-lower-third.is-opening .azmet-lt-endcap {animation-name:azmetLtEndcapOpen}
-.azmet-clip-lower-third.is-opening .azmet-lt-specular {animation-name:azmetLtSpecularOpen}
+.azmet-clip-lower-third.is-opening .azmet-lt-specular {animation:azmetLtSpecularOpen 3.2s ease both}
 .azmet-clip-lower-third.is-opening .azmet-lt-brand-stamp {animation:azmetLtStampOpen 3.2s cubic-bezier(.2,.75,.2,1) both}
 .azmet-clip-lower-third.is-opening .azmet-lt-nexus {animation:azmetLtNexusOpen .9s ease-out .12s both}
 .azmet-clip-lower-third.is-opening .azmet-lt-logo-glint {animation:azmetLtGlintOpen 1.1s ease-out .55s both}
@@ -407,7 +407,7 @@
 .azmet-clip-lower-third.is-closing .azmet-lt-detail-track {animation-name:azmetLtDetailsOpen}
 .azmet-clip-lower-third.is-closing .azmet-lt-equalizer {animation-name:azmetLtEqualizerOpen}
 .azmet-clip-lower-third.is-closing .azmet-lt-endcap {animation-name:azmetLtEndcapOpen}
-.azmet-clip-lower-third.is-closing .azmet-lt-specular {animation-name:azmetLtSpecularOpen}
+.azmet-clip-lower-third.is-closing .azmet-lt-specular {animation:azmetLtSpecularOpen 3.2s ease reverse both}
 .azmet-clip-lower-third.is-closing .azmet-lt-brand-stamp {animation:azmetLtStampOpen 3.2s cubic-bezier(.2,.75,.2,1) reverse both}
 .azmet-clip-lower-third.is-closing .azmet-lt-nexus {animation:azmetLtNexusOpen .9s ease-out .12s reverse both}
 .azmet-clip-lower-third.is-closing .azmet-lt-logo-glint {animation:azmetLtGlintOpen 1.1s ease-out .55s reverse both}
