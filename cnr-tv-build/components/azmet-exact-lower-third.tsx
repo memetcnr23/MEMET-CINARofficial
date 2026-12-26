@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type ClipData = {
   id: string;
@@ -16,104 +16,80 @@ type ClipData = {
   label?: string | null;
   director?: string | null;
   credits?: string | null;
+  durationSeconds?: number;
 };
 
-function formatPublishedAt(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return new Intl.DateTimeFormat("tr-TR", {
-    day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Istanbul"
-  }).format(date);
-}
+type Phase = "opening" | "ending" | "hidden";
 
 export default function AzMetExactLowerThird({
   clip,
   cycleKey,
+  offsetSeconds = 0,
 }: {
   clip: ClipData;
   cycleKey: number;
+  offsetSeconds?: number;
 }) {
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [ready, setReady] = useState(false);
-  const initialCycleSent = useRef(false);
+  const [phase, setPhase] = useState<Phase>("hidden");
+  const elapsed = Math.max(0, Number.isFinite(offsetSeconds) ? offsetSeconds : 0);
 
-  const data = useMemo(() => {
-    const info1 = [
-      clip.videoType || "Müzik Videosu",
-      clip.category || "",
-      formatPublishedAt(clip.publishedAt) ? "YAYIN: " + formatPublishedAt(clip.publishedAt) : "",
-    ].filter(Boolean).join("  •  ");
-
-    const info2 = [
-      clip.album ? "ALBÜM: " + clip.album : "",
-      clip.releaseYear ? "YIL: " + clip.releaseYear : "",
-      clip.label ? "YAPIM: " + clip.label : "",
-      clip.director ? "YÖNETMEN: " + clip.director : "",
-      clip.credits || "",
-      clip.publisher ? "KANAL: " + clip.publisher : "",
-    ].filter(Boolean).join("  |  ");
-
-    return {
-      artist: clip.artist || "Sanatçı bilgisi yok",
-      song: clip.songTitle || clip.title || "Şarkı bilgisi yok",
-      tag: "ŞİMDİ ÇALIYOR",
-      info1,
-      info2,
-    };
-  }, [clip]);
-
-  const send = useCallback((action: "update" | "cycle") => {
-    const target = iframeRef.current?.contentWindow;
-    if (!target || !ready) return;
-    target.postMessage({ source: "AZMET_LT", action, data }, window.location.origin);
-  }, [data, ready]);
+  const meta = useMemo(() => [
+    clip.album ? `ALBÜM: ${clip.album}` : "",
+    clip.releaseYear ? `YIL: ${clip.releaseYear}` : "",
+    clip.label ? `YAPIM: ${clip.label}` : clip.publisher ? `YAYINCI: ${clip.publisher}` : "",
+    clip.category || clip.videoType || "",
+  ].filter(Boolean).join("  ·  ") || "AZMET TV®  ·  MÜZİK VİDEOSU", [clip]);
 
   useEffect(() => {
-    if (!ready) return;
-    send("update");
-    if (!initialCycleSent.current) {
-      initialCycleSent.current = true;
-      send("cycle");
+    const duration = Math.max(18, Number(clip.durationSeconds) || 180);
+    const remaining = Math.max(0, duration - elapsed);
+    const openingVisibleMs = Math.max(0, 9000 - elapsed * 1000);
+    let openingTimer: number | undefined;
+    if (elapsed < 9) {
+      setPhase("opening");
+      openingTimer = window.setTimeout(() => setPhase("hidden"), openingVisibleMs);
+    } else {
+      setPhase("hidden");
     }
-  }, [ready, data, send]);
 
-  useEffect(() => {
-    if (!ready || cycleKey === 0) return;
-    send("cycle");
-  }, [cycleKey, ready, send]);
+    const endDelay = Math.max(openingVisibleMs, Math.max(0, remaining - 9) * 1000);
+    const endingTimer = window.setTimeout(() => setPhase("ending"), endDelay);
+    const hideTimer = window.setTimeout(() => setPhase("hidden"), endDelay + 9000);
+
+    return () => {
+      if (openingTimer !== undefined) window.clearTimeout(openingTimer);
+      window.clearTimeout(endingTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [clip.id, clip.durationSeconds, cycleKey]);
+
+  if (phase === "hidden") return null;
 
   return (
     <div
-      className="azmet-exact-lower-third-host"
-      aria-label="AzMet TV klip alt bant animasyonu"
-      style={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 12,
-        overflow: "hidden",
-        pointerEvents: "none",
-        background: "transparent",
-      }}
+      className="azmet-premium-lt"
+      data-phase={phase}
+      aria-hidden="true"
+      style={{ "--azmet-timeline-offset": phase === "opening" ? `${Math.min(8.99, elapsed)}s` : "0s" } as React.CSSProperties}
     >
-      <iframe
-        ref={iframeRef}
-        title="AZMET TV® orijinal 3D alt bant"
-        src="/api/azmet-lower-third?manual=1&dur=3.3&hold=4.8&gap=0&loop=0"
-        onLoad={() => setReady(true)}
-        allow="autoplay"
-        scrolling="no"
-        style={{
-          display: "block",
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          border: 0,
-          background: "transparent",
-          pointerEvents: "none",
-        }}
-      />
+      <div className="azmet-premium-lt__rig">
+        <div className="azmet-premium-lt__logo">
+          <img src="/azmet-tv-logo.svg" alt="" draggable={false} />
+          <span className="azmet-premium-lt__logo-glint" />
+        </div>
+        <section className="azmet-premium-lt__panel">
+          <span className="azmet-premium-lt__topline" />
+          <span className="azmet-premium-lt__stamp">AZMET TV<span>®</span> <b>·</b> MUSIC VIDEO IDENTIFICATION</span>
+          <div className="azmet-premium-lt__copy">
+            <span className="azmet-premium-lt__artist-label">ARTIST / SANATÇI</span>
+            <strong className="azmet-premium-lt__artist">{clip.artist || "[ARTIST NAME]"}</strong>
+            <span className="azmet-premium-lt__divider" />
+            <strong className="azmet-premium-lt__song">{clip.songTitle || clip.title || "[SONG TITLE]"}</strong>
+            <span className="azmet-premium-lt__meta">{meta}</span>
+          </div>
+          <span className="azmet-premium-lt__sweep" />
+        </section>
+      </div>
     </div>
   );
 }
