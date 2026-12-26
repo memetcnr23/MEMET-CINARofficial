@@ -1,0 +1,1 @@
+{"name":"azmet-tv-broadcast-worker","private":true,"type":"module","version":"1.0.0","engines":{"node":">=22"},"scripts":{"start":"node worker.mjs"},"dependencies":{"@vercel/blob":"^2.0.0"}}
