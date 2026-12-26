@@ -323,7 +323,7 @@ export default function BroadcastApp() {
   useEffect(() => {
     if (!current) { setLowerActive(false); return; }
     // Reset the lower third on a track change; the schedule window below
-    // decides whether it should appear during the first/last 7.2 seconds.
+    // decides whether it should appear during the first/last 10.9 seconds.
     setLowerActive(false);
     lowerWindowRef.current = "";
     setLowerKey((value) => value + 1);
@@ -792,7 +792,7 @@ export default function BroadcastApp() {
         setLowerKey((value) => value + 1);
         setLowerActive(true);
         if (hideTimer) window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(() => setLowerActive(false), 7200);
+        hideTimer = window.setTimeout(() => setLowerActive(false), 10900);
       }
       if (!marker && elapsed > cardDuration && elapsed < duration - cardDuration) {
         lowerWindowRef.current = "";
