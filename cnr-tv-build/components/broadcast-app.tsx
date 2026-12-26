@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
+import AzMetSynchronizedLowerThird from "@/components/azmet-synchronized-lower-third";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,6 +21,10 @@ type Clip = {
   artist: string;
   category: string;
   videoType?: string;
+  publishedAt?: string | null;
+  album?: string | null;
+  recordLabel?: string | null;
+  creditLine?: string | null;
   durationSeconds: number;
   hlsUrl?: string | null;
 };
@@ -777,7 +782,7 @@ export default function BroadcastApp() {
     if (!item) { setLowerActive(false); return; }
     let hideTimer: number | undefined;
     const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
-    const cardDuration = 7.2;
+    const cardDuration = 10.9; // 3.2s exact open + 4.5s hold + 3.2s exact reverse close
     const tick = () => {
       const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
       const marker = elapsed >= 0 && elapsed <= cardDuration ? "start:" + item.clip.id
@@ -1054,23 +1059,8 @@ export default function BroadcastApp() {
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
-            {lowerActive && playerPlaying && (
-              <div className="cnr-lower-third show" key={lowerKey} aria-live="polite">
-                <div className="cnr-lt-logo azmet-lt-logo">
-                  <Image src={SYMBOL_LOGO} alt="AzMet TV yazısız sembolü" width={86} height={116} unoptimized />
-                  <span className="azmet-lt-signal" aria-hidden="true" />
-                </div>
-                <div className="cnr-lt-divider" aria-hidden="true" />
-                <div className="cnr-lt-band">
-                  <span className="cnr-lt-kicker"><i /> AZMET TV <em>·</em> ON AIR</span>
-                  <b className="cnr-lt-artist">{current?.artist || "AzMet TV"}</b>
-                  <span className="cnr-lt-track">{current?.title || "Müzik Kuşağı"}</span>
-                </div>
-                <div className="cnr-lt-equalizer" aria-hidden="true">
-                  {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ animationDelay: (i * 0.065) + "s" }} />)}
-                </div>
-                <span className="cnr-lt-edge" aria-hidden="true" />
-              </div>
+            {lowerActive && playerPlaying && current && (
+              <AzMetSynchronizedLowerThird clip={current} cycleKey={lowerKey} />
             )}
           </div>
           <div className="broadcast-controls">
