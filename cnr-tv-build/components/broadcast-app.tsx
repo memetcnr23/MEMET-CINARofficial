@@ -18,7 +18,9 @@ import {
 type Clip = {
   id: string;
   title: string;
+  songTitle?: string;
   artist: string;
+  publisher?: string | null;
   category: string;
   videoType?: string;
   publishedAt?: string | null;
@@ -1114,7 +1116,7 @@ export default function BroadcastApp() {
               <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
               <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
             </div>
-            {lowerActive && playerPlaying && current && (
+            {lowerActive && current && (
               <AzMetClipLowerThird key={lowerKey} clip={current} phase={lowerPhase} />
             )}
           </div>
