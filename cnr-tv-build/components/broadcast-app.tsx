@@ -318,10 +318,27 @@ export default function BroadcastApp() {
 
   const activeNationalDay = getActiveNationalDay(clock);
   const clips = nowPlaying?.clips || [];
-  const current = nowPlaying?.current.clip;
+  // Use the server-provided upcoming schedule as the local playout clock.
+  // This changes the active clip at its exact scheduled boundary even when
+  // the API refresh is only needed occasionally to replenish the 12-item queue.
+  const scheduleNowMs = clock.getTime();
+  const activeTimedClip = nowPlaying?.upcoming.find((item) => {
+    const starts = Date.parse(item.startsAt);
+    const ends = Date.parse(item.endsAt);
+    return Number.isFinite(starts) && Number.isFinite(ends) && scheduleNowMs >= starts && scheduleNowMs < ends;
+  }) || nowPlaying?.current;
+  const syncedNowPlaying: NowPlaying | null = nowPlaying && activeTimedClip ? {
+    ...nowPlaying,
+    serverTime: clock.toISOString(),
+    current: {
+      ...activeTimedClip,
+      offsetSeconds: Math.max(0, (scheduleNowMs - Date.parse(activeTimedClip.startsAt)) / 1000)
+    }
+  } : nowPlaying;
+  const current = syncedNowPlaying?.current.clip;
   const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
   const activeArtistSlug = pathname.startsWith("/sanatci/") ? decodeURIComponent(pathname.slice("/sanatci/".length).split("/")[0] || "") : "";
-  nowRef.current = nowPlaying;
+  nowRef.current = syncedNowPlaying;
 
   useEffect(() => {
     if (!current) { setLowerActive(false); setLowerPhase("hidden"); return; }
@@ -410,7 +427,7 @@ export default function BroadcastApp() {
       }
     };
     void update();
-    const timer = window.setInterval(update, 5 * 60 * 1000);
+    const timer = window.setInterval(update, 60 * 1000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
@@ -657,7 +674,7 @@ export default function BroadcastApp() {
       setPlayerReady(false);
       setPlayerPlaying(false);
     };
-  }, [pathname, currentHlsUrl, nowPlaying?.current.clip.id]);
+  }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id]);
 
   // Keep each HLS VOD clip aligned to the channel clock without reloading its manifest.
   useEffect(() => {
@@ -678,12 +695,12 @@ export default function BroadcastApp() {
     sync();
     const timer = window.setInterval(sync, 12000);
     return () => window.clearInterval(timer);
-  }, [pathname, currentHlsUrl, nowPlaying?.current.clip.id, playerReady]);
+  }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id, playerReady]);
 
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !nowPlaying?.current.clip) return;
+    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !syncedNowPlaying?.current.clip) return;
     let disposed = false;
-    const active = nowPlaying.current.clip;
+    const active = syncedNowPlaying.current.clip;
     const init = () => {
       if (disposed || !window.YT?.Player || playerRef.current) return;
       const data = nowRef.current;
@@ -773,7 +790,7 @@ export default function BroadcastApp() {
     sync();
     const timer = window.setInterval(sync, 12000);
     return () => window.clearInterval(timer);
-  }, [pathname, nowPlaying?.current.clip.id]);
+  }, [pathname, syncedNowPlaying?.current.clip.id]);
 
   useEffect(() => {
     const onFullscreen = () => setFullScreen(Boolean(document.fullscreenElement));
@@ -782,7 +799,7 @@ export default function BroadcastApp() {
   }, []);
 
   useEffect(() => {
-    const item = nowPlaying?.current;
+    const item = syncedNowPlaying?.current;
     if (!item) {
       setLowerActive(false);
       setLowerPhase("hidden");
@@ -841,7 +858,7 @@ export default function BroadcastApp() {
     tick();
     const timer = window.setInterval(tick, 100);
     return () => window.clearInterval(timer);
-  }, [nowPlaying?.current.clip.id, nowPlaying?.current.startsAt, nowPlaying?.current.endsAt]);
+  }, [syncedNowPlaying?.current.clip.id, syncedNowPlaying?.current.startsAt, syncedNowPlaying?.current.endsAt]);
 
   const filteredClips = useMemo(() => clips.filter((clip) => {
     const categoryMatches = selectedCategory === "Tümü" || selectedCategory === "Top 20" || clip.category === selectedCategory;
