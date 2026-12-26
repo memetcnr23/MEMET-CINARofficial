@@ -944,8 +944,15 @@ export default function BroadcastApp() {
     const player = playerRef.current;
     if (HLS_ONLY && !currentHlsUrl) { notify("HLS yayın manifesti henüz tanımlanmadı."); return; }
     if (!player || !playerReadyRef.current) { notify("Oynatıcı hazırlanıyor."); return; }
-    if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayerPlaying(false); }
-    else { player.playVideo(); setPlayerPlaying(true); }
+    if (player.getPlayerState() === 1 && playerVerified) {
+      player.pauseVideo();
+      setPlayerPlaying(false);
+    } else {
+      setPlayerError("");
+      setPlayerVerified(false);
+      player.playVideo();
+      setPlayerPlaying(true);
+    }
   };
 
   const toggleMute = () => {
@@ -1152,7 +1159,7 @@ export default function BroadcastApp() {
             </div>
           </div>
           <div className="broadcast-controls">
-            <button className="player-button" onClick={togglePlayPause} aria-label={playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
+            <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
             <button className="control-live" onClick={returnToLive}><Radio size={16} /> CANLIYA DÖN</button>
             <div className="control-spacer" />
             <span className="sync-label"><span /> {currentHlsUrl ? "HLS YAYIN" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK"}</span>
