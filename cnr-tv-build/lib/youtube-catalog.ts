@@ -8,8 +8,10 @@ export type YouTubeClip = {
   videoType: string;
   publishedAt?: string | null;
   album?: string | null;
-  recordLabel?: string | null;
-  creditLine?: string | null;
+  releaseYear?: number | null;
+  label?: string | null;
+  director?: string | null;
+  credits?: string | null;
   durationSeconds: number;
   hlsUrl?: string | null;
 };
@@ -223,8 +225,14 @@ async function getYouTubeCatalogFromYouTube(searchQuery?: string): Promise<YouTu
         videoType: videoTypeFor(title, description),
         publishedAt: video.snippet?.publishedAt || null,
         album: descriptionField(description, ["album", "album name", "albüm", "albüm adı"]),
-        recordLabel: descriptionField(description, ["label", "record label", "plak şirketi", "yapım"]),
-        creditLine: descriptionCredit(description),
+        releaseYear: (() => {
+          const value = descriptionField(description, ["release year", "year", "yıl", "yayın yılı"]);
+          const match = value?.match(/\b(?:19|20)\d{2}\b/);
+          return match ? Number(match[0]) : null;
+        })(),
+        label: descriptionField(description, ["label", "record label", "plak şirketi", "yapım"]),
+        director: descriptionField(description, ["director", "directed by", "yönetmen"]),
+        credits: descriptionCredit(description),
         durationSeconds: parseDuration(video.contentDetails?.duration || "")
       };
     });
