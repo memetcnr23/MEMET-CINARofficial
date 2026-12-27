@@ -119,7 +119,7 @@ function AzMetWordmark({ width, height }: { width: number; height: number }) {
     <span className="azmet-wordmark" style={{ width, height }} role="img" aria-label="AzMet TV®">
       <img
         className="azmet-wordmark-image"
-        src="/azmet-tv-logo.webp"
+        src="/azmet-tv-logo.svg"
         alt="AzMet TV®"
         draggable={false}
       />
@@ -1538,7 +1538,7 @@ export default function BroadcastApp() {
       <main className="page-area">
         <div className="page-topline"><div className="breadcrumb"><Link href="/">AZMET TV</Link><ChevronRight size={13} /><span>{pageTitle(pathname)}</span></div><div className="topline-right"><span><i /> YAYIN SİSTEMİ AKTİF</span><button onClick={sharePage}><Share2 size={15} /> Paylaş</button></div></div>
         <div className="page-content" data-route={pathname} key={pathname}>{content}</div>
-        <footer className="site-footer"><div><AzMetWordmark width={150} height={51} /><span>Türkiye'nin Müzik Televizyonu</span></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
+        <footer className="site-footer"><div><AzMetWordmark width={170} height={57} /><span>Türkiye'nin Müzik Televizyonu</span></div><div className="records-signature"><span className="records-disc"><Disc3 /></span><div><b>AZMET RECORDS<sup>®</sup></b><small>INDEPENDENT MUSIC &amp; BROADCAST</small></div></div><p>© 2026 CNR Müzik Yapım® · AzMet TV® · Tüm hakları saklıdır.</p><div className="footer-legal"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gizlilik-politikasi">Gizlilik</Link><Link href="/cerez-politikasi">Çerezler</Link><Link href="/kullanim-kosullari">Kullanım Koşulları</Link><Link href="/reklam-ve-gelir">Reklam & Gelir</Link></div><div className="footer-social"><a href="https://youtube.com/@memetcinar444" target="_blank" rel="noreferrer"><MonitorPlay /></a><a href="https://instagram.com/memetcinarofficial" target="_blank" rel="noreferrer"><Camera /></a><a href="https://open.spotify.com" target="_blank" rel="noreferrer"><Music2 /></a></div></footer>
       </main>
     </div>
         <nav className="mobile-dock" aria-label="Hızlı gezinme"><div className="mobile-dock-inner">{navItems.slice(0, 5).map((item, index) => { const Icon = item.icon; const active = pathname === item.href || (item.href === "/sanatcilar" && pathname.startsWith("/sanatci/")); const labels = ["Ana Sayfa", "Canlı", "Yayın Akışı", "Programlar", "Müzik"]; return <Link key={item.href} href={item.href} aria-label={item.label} aria-current={active ? "page" : undefined} className={active ? "dock-link active" : "dock-link"}><span className="dock-icon"><Icon size={19} strokeWidth={active ? 2.5 : 1.9} /></span><span className="dock-label">{labels[index]}</span></Link>; })}</div></nav>
