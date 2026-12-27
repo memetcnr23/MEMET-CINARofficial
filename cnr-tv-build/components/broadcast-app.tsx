@@ -1237,9 +1237,6 @@ export default function BroadcastApp() {
       <section className="live-broadcast-layout">
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
-            <div className="live-channel-bug" aria-label="AzMet TV kanal logosu">
-              <img className="live-channel-logo" src="/azmet-wordmark.webp" alt="AzMet TV®" draggable={false} />
-            </div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
               className="live-video-poster"
@@ -1283,7 +1280,7 @@ export default function BroadcastApp() {
             <iframe
               ref={broadcastOverlayRef}
               className="azmet-broadcast-overlay"
-              src="/broadcast-overlay?mode=channel&bug=1&loop=0&autostart=0&hold=6.5&dur=1.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
+              src="/broadcast-overlay?mode=bug&bug=1&bugLoop=0&loop=0&autostart=0&hold=600&dur=1.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
               title="AZMET TV yayın alt bandı ve kanal logosu"
               aria-hidden="true"
               tabIndex={-1}
