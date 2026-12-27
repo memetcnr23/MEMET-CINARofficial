@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "graphics"
 OUT.mkdir(parents=True, exist_ok=True)
 
-LOGO_URL = "https://cnr-muzik-tv.vercel.app/azmet-tv-logo.svg"
+LOGO_URL = "https://cnr-muzik-tv.vercel.app/azmet-tv-logo.webp"
 SYMBOL_URL = "https://cnr-muzik-tv.vercel.app/azmet-symbol.webp"
 W, H, FPS, FRAMES = 1920, 1080, 15, 135
 ARTIST = os.getenv("AZMET_ARTIST", "[ARTIST NAME]")[:80]
@@ -38,7 +38,7 @@ def fetch(url: str) -> bytes:
 
 def load_official_logo() -> Image.Image:
     # Use the exact official AZMET TV® wordmark asset, not a redrawn SVG.
-    return Image.open(io.BytesIO(fetch("https://cnr-muzik-tv.vercel.app/azmet-tv-logo.webp"))).convert("RGBA")
+    return Image.open(io.BytesIO(fetch(LOGO_URL))).convert("RGBA")
 
 def font(path: str, size: int):
     return ImageFont.truetype(path, size)
