@@ -724,22 +724,35 @@ export default function BroadcastApp() {
 
     let disposed = false;
     let startupTimer: number | undefined;
+    let apiPoll: number | undefined;
 
     const init = () => {
       if (disposed || !window.YT?.Player || playerRef.current) return;
       const currentItem = nowRef.current?.current;
-      const playerFrame = document.getElementById("cnr-live-player") as HTMLIFrameElement | null;
-      if (!currentItem || !playerFrame) return;
+      const mount = document.getElementById("cnr-live-player");
+      if (!currentItem || !mount) return;
 
-      // Attach the official API to the existing iframe. Its src already has
-      // enablejsapi=1 and its referrerPolicy was set before navigation.
-      playerFrame.referrerPolicy = "strict-origin-when-cross-origin";
-      playerFrame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen; web-share";
-      playerFrame.allowFullscreen = true;
-      playerFrame.title = `AzMet TV · ${currentItem.clip.title}`;
-      playerFrame.loading = "eager";
-
+      // Let the official YouTube API create and own its iframe. Do not render
+      // a second iframe with src and then replace it with YT.Player: Android
+      // browsers can briefly navigate the same node to an empty document.
       playerRef.current = new window.YT.Player("cnr-live-player", {
+        videoId: currentItem.clip.id,
+        host: "https://www.youtube-nocookie.com",
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          controls: 0,
+          disablekb: 1,
+          rel: 0,
+          playsinline: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          hl: "tr",
+          enablejsapi: 1,
+          origin: window.location.origin,
+          start: Math.max(0, Math.floor(currentItem.offsetSeconds))
+        },
         events: {
           onReady: (event) => {
             if (startupTimer !== undefined) window.clearTimeout(startupTimer);
@@ -790,35 +803,40 @@ export default function BroadcastApp() {
       });
     };
 
-    // Never leave an empty white player rectangle if the iframe/API does not
-    // initialize. The dark cover and official channel logo remain visible.
+    // Reuse an API already loaded by the previous page, or load it once.
+    if (!window.YT?.Player && !document.querySelector('script[data-cnr-yt-api="true"]')) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      script.dataset.cnrYtApi = "true";
+      script.onerror = () => {
+        setPlayerError("YouTube oynatıcı servisi yüklenemedi.");
+        notify("YouTube oynatıcı servisi yüklenemedi.");
+      };
+      document.head.appendChild(script);
+    }
+
+    // Poll until the global API is ready; this avoids losing the callback if
+    // another route or component installed the API script first.
+    apiPoll = window.setInterval(() => {
+      if (window.YT?.Player) {
+        if (apiPoll !== undefined) window.clearInterval(apiPoll);
+        init();
+      }
+    }, 120);
+
     startupTimer = window.setTimeout(() => {
       if (!playerReadyRef.current && !disposed) {
         setPlayerVerified(false);
         setPlayerPlaying(false);
         setPlayerError("YouTube video oynatıcısı başlatılamadı. Bağlantıyı yenileyip tekrar deneyin.");
       }
-    }, 15000);
-
-    if (window.YT?.Player) init();
-    else {
-      window.onYouTubeIframeAPIReady = init;
-      if (!document.querySelector('script[data-cnr-yt-api="true"]')) {
-        const script = document.createElement("script");
-        script.src = "https://www.youtube.com/iframe_api";
-        script.async = true;
-        script.dataset.cnrYtApi = "true";
-        script.onerror = () => {
-          setPlayerError("YouTube oynatıcı servisi yüklenemedi.");
-          notify("YouTube oynatıcı servisi yüklenemedi.");
-        };
-        document.head.appendChild(script);
-      }
-    }
+    }, 20000);
 
     return () => {
       disposed = true;
       if (startupTimer !== undefined) window.clearTimeout(startupTimer);
+      if (apiPoll !== undefined) window.clearInterval(apiPoll);
       playerRef.current?.destroy();
       playerRef.current = null;
       playerReadyRef.current = false;
