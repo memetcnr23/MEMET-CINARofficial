@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
-import AzMetBroadcastLowerThird from "@/components/azmet-broadcast-lower-third";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -254,6 +253,8 @@ export default function BroadcastApp() {
     : "/";
   const router = useRouter();
   const playerRef = useRef<YTPlayer | null>(null);
+  const broadcastOverlayRef = useRef<HTMLIFrameElement | null>(null);
+  const overlayClipIdRef = useRef("");
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
   const playerReadyRef = useRef(false);
@@ -277,6 +278,7 @@ export default function BroadcastApp() {
   const [muted, setMuted] = useState(true);
   const [playerPlaying, setPlayerPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
+  const [broadcastOverlayReady, setBroadcastOverlayReady] = useState(false);
   const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
   const [youtubeEmbedSrc, setYoutubeEmbedSrc] = useState("");
@@ -355,6 +357,36 @@ export default function BroadcastApp() {
     });
     setYoutubeEmbedSrc(`https://www.youtube.com/embed/${encodeURIComponent(current.id)}?${params.toString()}`);
   }, [pathname, current?.id, currentHlsUrl]);
+
+  // Keep the supplied AZMET TV broadcast graphics synchronized with the
+  // server-controlled playlist. The iframe is transparent and does not alter
+  // the player layout or capture pointer input.
+  useEffect(() => {
+    if (pathname !== "/canli-yayin") {
+      overlayClipIdRef.current = "";
+      setBroadcastOverlayReady(false);
+      return;
+    }
+    if (!broadcastOverlayReady || !current) return;
+    if (overlayClipIdRef.current === current.id) return;
+
+    const overlayWindow = broadcastOverlayRef.current?.contentWindow;
+    if (!overlayWindow) return;
+
+    const data = {
+      tag: "YENİ KLİP",
+      artist: current.artist || "AZMET TV",
+      song: current.songTitle || current.title || "",
+      info1: `${getProgramName(current.category)} · AZMET TV®`,
+      info2: current.director ? `YÖN. ${current.director}` : (current.publisher || "AZMET TV®")
+    };
+    const action = overlayClipIdRef.current ? "changeClip" : "cycle";
+    overlayWindow.postMessage(
+      { source: "AZMET_TV", action, data, options: { duration: 1.7 } },
+      window.location.origin
+    );
+    overlayClipIdRef.current = current.id;
+  }, [pathname, current?.id, broadcastOverlayReady]);
 
   useEffect(() => {
     lowerWindowRef.current = "";
@@ -1259,7 +1291,15 @@ export default function BroadcastApp() {
                 <div className="youtube-player-loading" aria-hidden="true" />
               )}
             </div>}
-            {current && <AzMetBroadcastLowerThird clip={current} offsetSeconds={syncedNowPlaying?.current.offsetSeconds ?? 0} />}
+            <iframe
+              ref={broadcastOverlayRef}
+              className="azmet-broadcast-overlay"
+              src="/broadcast-overlay?mode=channel&bug=1&loop=0&autostart=0&hold=6.5&dur=1.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
+              title="AZMET TV yayın alt bandı ve kanal logosu"
+              aria-hidden="true"
+              tabIndex={-1}
+              onLoad={() => setBroadcastOverlayReady(true)}
+            />
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
               <Radio size={28} />

@@ -192,3 +192,22 @@
     height:100%!important;
   }
 }
+
+
+/* Supplied AZMET TV® broadcast overlay — presentation-only layer. */
+.live-screen .azmet-broadcast-overlay {
+  position:absolute!important;
+  z-index:12!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  border:0!important;
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+  pointer-events:none!important;
+}
+.live-screen .live-channel-bug {
+  display:none!important;
+}
