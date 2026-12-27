@@ -37,14 +37,8 @@ def fetch(url: str) -> bytes:
         return response.read()
 
 def load_official_logo() -> Image.Image:
-    logo = fetch(LOGO_URL).decode("utf-8")
-    symbol = Image.open(io.BytesIO(fetch(SYMBOL_URL))).convert("RGBA")
-    png_buffer = io.BytesIO()
-    symbol.save(png_buffer, format="PNG", optimize=True)
-    symbol_uri = "data:image/png;base64," + base64.b64encode(png_buffer.getvalue()).decode("ascii")
-    logo = logo.replace('href="/azmet-symbol.webp"', f'href="{symbol_uri}"')
-    png = cairosvg.svg2png(bytestring=logo.encode("utf-8"), output_width=900, output_height=298)
-    return Image.open(io.BytesIO(png)).convert("RGBA")
+    # Use the exact official AZMET TV® wordmark asset, not a redrawn SVG.
+    return Image.open(io.BytesIO(fetch("https://cnr-muzik-tv.vercel.app/azmet-tv-logo.webp"))).convert("RGBA")
 
 def font(path: str, size: int):
     return ImageFont.truetype(path, size)
