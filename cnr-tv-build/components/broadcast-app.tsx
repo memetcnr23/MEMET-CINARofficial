@@ -115,32 +115,14 @@ const HLS_STREAM = process.env.NEXT_PUBLIC_AZMET_HLS_URL || process.env.NEXT_PUB
 const HLS_ONLY = false;
 
 function AzMetWordmark({ width, height }: { width: number; height: number }) {
-  const pieces = Array.from({ length: 32 }, (_, index) => {
-    const col = index % 8;
-    const row = Math.floor(index / 8);
-    const dx = (col - 3.5) * 17;
-    const dy = (row - 1.5) * 21;
-    const rotate = ((index * 7) % 31) - 15;
-    return (
-      <span
-        key={index}
-        className="azmet-wordmark-piece"
-        style={{
-          "--azmet-wordmark-col": col,
-          "--azmet-wordmark-row": row,
-          "--azmet-wordmark-order": index,
-          "--azmet-wordmark-dx": dx + "px",
-          "--azmet-wordmark-dy": dy + "px",
-          "--azmet-wordmark-rotation": rotate + "deg",
-        } as CSSProperties}
-      />
-    );
-  });
-
   return (
     <span className="azmet-wordmark" style={{ width, height }} role="img" aria-label="AzMet TV®">
-      {pieces}
-      <span className="azmet-wordmark-tv-glint" aria-hidden="true" />
+      <img
+        className="azmet-wordmark-image"
+        src="/azmet-tv-logo.webp"
+        alt="AzMet TV®"
+        draggable={false}
+      />
     </span>
   );
 }
@@ -1204,7 +1186,7 @@ export default function BroadcastApp() {
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
             <div className="live-channel-bug" aria-label="AzMet TV kanal logosu">
-              <img className="live-channel-logo" src="/azmet-tv-logo.svg" alt="AzMet TV®" draggable={false} />
+              <img className="live-channel-logo" src="/azmet-tv-logo.webp" alt="AzMet TV®" draggable={false} />
             </div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
@@ -1217,7 +1199,7 @@ export default function BroadcastApp() {
               }}
             />
             <div className="live-center-brand" aria-hidden="true">
-              <img src="/azmet-tv-logo.svg" alt="" draggable={false} />
+              <img src="/azmet-tv-logo.webp" alt="" draggable={false} />
               <span>AZMET TV® · TÜRKİYE'NİN MÜZİK TELEVİZYONU</span>
             </div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
@@ -1250,7 +1232,7 @@ export default function BroadcastApp() {
             {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} offsetSeconds={syncedNowPlaying?.current.offsetSeconds ?? 0} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
-              <img className="broadcast-empty-logo" src="/azmet-tv-logo.svg" alt="AzMet TV®" />
+              <img className="broadcast-empty-logo" src="/azmet-tv-logo.webp" alt="AzMet TV®" />
               <Radio size={28} />
               <b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b>
               <span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span>
