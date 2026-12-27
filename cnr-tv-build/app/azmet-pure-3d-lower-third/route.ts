@@ -1,34 +1,18 @@
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { gunzipSync } from "node:zlib";
+import { AZMET_LOWER_THIRD_B64_A } from "@/lib/azmet-lower-third-payload-a";
+import { AZMET_LOWER_THIRD_B64_B } from "@/lib/azmet-lower-third-payload-b";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const EXPECTED_BASE64_LENGTH = 25812;
-
 export async function GET() {
   try {
-    const publicDir = path.join(process.cwd(), "public");
-    const files = (await readdir(publicDir))
-      .map((name) => {
-        const match = name.match(/^azmet-pure-3d-lower-third\.part(\d{2})\.b64$/);
-        return match ? { name, number: Number(match[1]) } : null;
-      })
-      .filter((item): item is { name: string; number: number } => Boolean(item && item.number >= 1 && item.number <= 24))
-      .sort((a, b) => a.number - b.number);
-
-    if (files.length !== 24 || files.some((file, index) => file.number !== index + 1)) {
-      throw new Error(`AZMET lower-third asset is incomplete: found ${files.length}/24 parts`);
-    }
-
-    const encoded = (await Promise.all(files.map((file) => readFile(path.join(publicDir, file.name), "utf8")))).join("").replace(/\s+/g, "");
-    if (encoded.length !== EXPECTED_BASE64_LENGTH) {
+    const encoded = AZMET_LOWER_THIRD_B64_A + AZMET_LOWER_THIRD_B64_B;
+    if (encoded.length !== 25812) {
       throw new Error(`AZMET lower-third payload length mismatch: ${encoded.length}`);
     }
 
-    const html = gunzipSync(Buffer.from(encoded, "base64"));
-    const source = html.toString("utf8");
+    const source = gunzipSync(Buffer.from(encoded, "base64")).toString("utf8");
     if (!source.includes("window.AzmetLowerThird") || !source.includes("AZMET TV")) {
       throw new Error("AZMET lower-third payload failed integrity validation");
     }
