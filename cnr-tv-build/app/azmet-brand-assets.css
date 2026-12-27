@@ -1,0 +1,66 @@
+/* AZMET TV® — exact official assets, no segmented logo animation */
+.azmet-wordmark {
+  position: relative !important;
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  isolation: isolate !important;
+  overflow: visible !important;
+  vertical-align: middle !important;
+  aspect-ratio: 3 / 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  animation: none !important;
+  transform: none !important;
+  filter: drop-shadow(0 3px 10px rgba(0,0,0,.42));
+}
+.azmet-wordmark-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+.azmet-wordmark-piece,
+.azmet-wordmark-tv-glint,
+.azmet-wordmark-tv-glint::before {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+.live-channel-bug .live-channel-logo {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: 54px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  animation: none !important;
+}
+.live-center-brand img,
+.broadcast-empty-overlay .broadcast-empty-logo,
+.azmet-premium-lt__logo img {
+  content: url("/azmet-tv-logo.webp");
+  display: block !important;
+  object-fit: contain !important;
+  opacity: 1 !important;
+}
+@media (max-width: 760px) {
+  .live-channel-bug .live-channel-logo { max-height: 42px !important; }
+  .azmet-wordmark { filter: drop-shadow(0 2px 7px rgba(0,0,0,.5)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .azmet-wordmark,
+  .azmet-wordmark-image { transition: none !important; }
+}
