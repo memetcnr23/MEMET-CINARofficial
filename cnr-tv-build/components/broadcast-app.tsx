@@ -118,7 +118,7 @@ function AzMetWordmark({ width, height }: { width: number; height: number }) {
     <span className="azmet-wordmark" style={{ width, height }} role="img" aria-label="AzMet TV®">
       <img
         className="azmet-wordmark-image"
-        src="/azmet-tv-logo.svg"
+        src="/azmet-wordmark.webp"
         alt="AzMet TV®"
         draggable={false}
       />
@@ -765,29 +765,12 @@ export default function BroadcastApp() {
       if (disposed || !window.YT?.Player || playerRef.current) return;
       const currentItem = nowRef.current?.current;
       const mount = document.getElementById("cnr-live-player");
-      if (!currentItem || !mount) return;
+      if (!currentItem || !(mount instanceof HTMLIFrameElement)) return;
 
-      // Let the official YouTube API create and own its iframe. Do not render
-      // a second iframe with src and then replace it with YT.Player: Android
-      // browsers can briefly navigate the same node to an empty document.
+      // Bind the official API to the same iframe whose src and referrer policy
+      // were set by React before navigation. This avoids replacing a live
+      // player frame with an empty document on mobile browsers.
       playerRef.current = new window.YT.Player("cnr-live-player", {
-        videoId: currentItem.clip.id,
-        host: "https://www.youtube-nocookie.com",
-        playerVars: {
-          autoplay: 1,
-          mute: 1,
-          controls: 0,
-          disablekb: 1,
-          rel: 0,
-          playsinline: 1,
-          fs: 0,
-          iv_load_policy: 3,
-          cc_load_policy: 0,
-          hl: "tr",
-          enablejsapi: 1,
-          origin: window.location.origin,
-          start: Math.max(0, Math.floor(currentItem.offsetSeconds))
-        },
         events: {
           onReady: (event) => {
             if (startupTimer !== undefined) window.clearTimeout(startupTimer);
@@ -1255,7 +1238,7 @@ export default function BroadcastApp() {
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
             <div className="live-channel-bug" aria-label="AzMet TV kanal logosu">
-              <img className="live-channel-logo" src="/azmet-tv-logo.svg" alt="AzMet TV®" draggable={false} />
+              <img className="live-channel-logo" src="/azmet-wordmark.webp" alt="AzMet TV®" draggable={false} />
             </div>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             <div
@@ -1280,12 +1263,18 @@ export default function BroadcastApp() {
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
               {youtubeEmbedSrc ? (
-                <div
+                <iframe
                   id="cnr-live-player"
                   key={current?.id || "azmet-live-player"}
                   className="youtube-player-mount"
+                  type="text/html"
+                  src={youtubeEmbedSrc}
+                  title="AzMet TV video oynatıcısı"
                   data-video-id={current?.id || ""}
-                  aria-label="AzMet TV video oynatıcısı"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  loading="eager"
                 />
               ) : (
                 <div className="youtube-player-loading" aria-hidden="true" />
