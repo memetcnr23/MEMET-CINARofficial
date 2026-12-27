@@ -1,8 +1,3 @@
 {
-  "version": 2,
-  "functions": {
-    "api/[...slug].js": {
-      "includeFiles": "data/*.json"
-    }
-  }
+  "version": 2
 }
