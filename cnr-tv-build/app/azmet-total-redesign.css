@@ -507,3 +507,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Exact supplied AzMet Records® artwork */
+.records-signature{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:max-content!important;max-width:100%!important;min-height:70px!important;
+  padding:5px 12px!important;border:1px solid rgba(240,24,44,.24)!important;
+  border-radius:10px!important;background:linear-gradient(120deg,rgba(240,24,44,.07),rgba(255,255,255,.015))!important;
+}
+.records-brand-art{
+  display:block!important;width:clamp(190px,19vw,270px)!important;height:auto!important;
+  max-height:72px!important;object-fit:contain!important;object-position:center!important;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.48))!important;
+}
+@media(max-width:760px){
+  .records-signature{width:100%!important;min-height:58px!important;padding:4px 10px!important}
+  .records-brand-art{width:min(225px,70vw)!important;max-height:57px!important}
+}
