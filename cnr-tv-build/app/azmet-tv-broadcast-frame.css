@@ -236,3 +236,35 @@
   visibility:hidden!important;
   pointer-events:none!important;
 }
+
+
+/* YouTube IFrame API mount: API owns the iframe it creates inside this node. */
+.youtube-player-mount {
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  background:#020306!important;
+}
+.youtube-video-host .youtube-player-mount iframe {
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  border:0!important;
+  background:#020306!important;
+}
+.live-screen[data-player-verified="true"] .youtube-video-host {
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+.live-screen:not([data-player-verified="true"]) .youtube-video-host {
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+.live-screen[data-player-verified="true"] .youtube-video-host iframe {
+  pointer-events:auto!important;
+}
