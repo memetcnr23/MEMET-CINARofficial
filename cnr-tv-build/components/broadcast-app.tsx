@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
-import AzMetExactLowerThird from "@/components/azmet-exact-lower-third";
+import AzMetBroadcastLowerThird from "@/components/azmet-broadcast-lower-third";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -1198,10 +1198,6 @@ export default function BroadcastApp() {
                   : undefined
               }}
             />
-            <div className="live-center-brand" aria-hidden="true">
-              <img src="/azmet-tv-logo.webp" alt="" draggable={false} />
-              <span>AZMET TV® · TÜRKİYE'NİN MÜZİK TELEVİZYONU</span>
-            </div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
               setPlayerError("");
               setPlayerPlaying(true);
@@ -1229,10 +1225,9 @@ export default function BroadcastApp() {
                 <div className="youtube-player-loading" aria-hidden="true" />
               )}
             </div>}
-            {current && <AzMetExactLowerThird clip={current} cycleKey={lowerKey} offsetSeconds={syncedNowPlaying?.current.offsetSeconds ?? 0} />}
+            {current && <AzMetBroadcastLowerThird clip={current} offsetSeconds={syncedNowPlaying?.current.offsetSeconds ?? 0} />}
             <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
-              <img className="broadcast-empty-logo" src="/azmet-tv-logo.webp" alt="AzMet TV®" />
               <Radio size={28} />
               <b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b>
               <span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span>
@@ -1241,11 +1236,6 @@ export default function BroadcastApp() {
               <strong>AZMET TV® · ON AIR</strong>
             </div>}
             {current && !playerVerified && !playerError && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
-            <div className="screen-bottom"><span>● {currentHlsUrl ? "AZMET HLS YAYINI" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK YAYIN"}</span><span>{h}</span></div>
-            <div className="cnr-live-ticker" aria-live="off">
-              <span className="cnr-live-ticker-label"><i /> AZMET TV</span>
-              <div className="cnr-live-ticker-window"><span>{current ? `ŞİMDİ ÇALIYOR · ${current.title} · ${current.artist}` : "KESİNTİSİZ MÜZİK YAYINI"}</span></div>
-            </div>
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
