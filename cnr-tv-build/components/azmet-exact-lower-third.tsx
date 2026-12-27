@@ -74,7 +74,7 @@ export default function AzMetExactLowerThird({
     >
       <div className="azmet-premium-lt__rig">
         <div className="azmet-premium-lt__logo">
-          <img src="/azmet-tv-logo.svg" alt="" draggable={false} />
+          <img src="/azmet-tv-logo.webp" alt="" draggable={false} />
           <span className="azmet-premium-lt__logo-glint" />
         </div>
         <section className="azmet-premium-lt__panel">
