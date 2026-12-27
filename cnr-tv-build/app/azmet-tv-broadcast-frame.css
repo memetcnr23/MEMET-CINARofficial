@@ -268,3 +268,11 @@
 .live-screen[data-player-verified="true"] .youtube-video-host iframe {
   pointer-events:auto!important;
 }
+
+/* Reliable mobile reveal after YouTube confirms real playback. */
+.live-screen .youtube-video-host{z-index:5!important;opacity:0!important;visibility:hidden!important}
+.live-screen[data-player-verified="true"] .youtube-video-host{opacity:1!important;visibility:visible!important}
+.live-screen[data-player-verified="true"] .live-video-poster{opacity:0!important;visibility:hidden!important}
+.live-screen .youtube-player-mount iframe{background:#000!important}
+.live-channel-bug .live-channel-logo{max-width:100%!important;max-height:44px!important;object-fit:contain!important}
+@media(max-width:760px){.live-channel-bug{width:clamp(96px,25%,132px)!important}.live-channel-bug .live-channel-logo{max-height:32px!important}}

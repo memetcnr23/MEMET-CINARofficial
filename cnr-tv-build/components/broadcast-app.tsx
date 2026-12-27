@@ -775,7 +775,10 @@ export default function BroadcastApp() {
             if (!states) return;
             const playing = event.data === states.PLAYING;
             setPlayerPlaying(playing);
+            // Trust the official player state instead of mobile-sensitive iframe heuristics.
             if (playing) {
+              setPlayerVerified(true);
+              setPlayerError("");
               if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
               transitionTimerRef.current = window.setTimeout(() => setVideoTransitioning(false), 420);
             }
@@ -863,13 +866,8 @@ export default function BroadcastApp() {
         const currentTime = player.getCurrentTime();
         const loaded = player.getVideoLoadedFraction();
         const iframe = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
-        const iframeLoaded = Boolean(
-          iframe &&
-          iframe.isConnected &&
-          iframe.getAttribute("src")?.includes("youtube") &&
-          iframe.referrerPolicy === "strict-origin-when-cross-origin"
-        );
-        if (previousTime >= 0 && currentTime > previousTime + 0.35 && loaded > 0 && iframeLoaded) {
+        const iframeLoaded = Boolean(iframe && iframe.isConnected && iframe.getAttribute("src")?.includes("youtube"));
+        if (previousTime >= 0 && currentTime > previousTime + 0.35 && iframeLoaded) {
           verified = true;
           setPlayerVerified(true);
           setPlayerError("");
