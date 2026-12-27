@@ -3,7 +3,7 @@
 This package contains a live-player overlay and two transparent vector masters.
 
 ## Included
-- `public/azmet-tv-logo.svg` — official supplied AZMET TV® logo; unchanged.
+- `public/azmet-tv-logo.webp` — official supplied AZMET TV® logo; unchanged.
 - `public/azmet-tv-lower-third-opening.svg` — 1920×1080 transparent opening master.
 - `public/azmet-tv-lower-third-ending.svg` — matching 1920×1080 transparent ending master.
 - `components/azmet-exact-lower-third.tsx` and `app/azmet-premium-lower-third.css` — data-driven overlay for the scheduled music-video player.
