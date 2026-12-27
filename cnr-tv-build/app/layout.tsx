@@ -10,6 +10,7 @@ import "./azmet-noir-edition.css";
 import "./azmet-player-fix.css";
 import "./azmet-premium-lower-third.css";
 import "./azmet-brand-assets.css";
+import "./azmet-tv-broadcast-frame.css";
 
 export const metadata: Metadata = {
   title: "AzMet TV® | Ritmin Adresi",
