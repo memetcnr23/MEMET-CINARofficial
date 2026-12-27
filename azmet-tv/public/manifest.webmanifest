@@ -1,0 +1,15 @@
+{
+  "name": "AZMET TV® — Digital Music Television",
+  "short_name": "AZMET TV",
+  "description": "Müziğin yeni yayın noktası.",
+  "start_url": "/#home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "orientation": "any",
+  "icons": [
+    { "src": "/assets/app-icon-192.webp", "sizes": "192x192", "type": "image/webp", "purpose": "any" },
+    { "src": "/assets/app-icon-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "any maskable" }
+  ]
+}
