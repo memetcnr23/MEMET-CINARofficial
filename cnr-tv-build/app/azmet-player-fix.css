@@ -139,3 +139,56 @@
 @media(prefers-reduced-motion:reduce) {
   .live-center-brand {transition:none!important}
 }
+
+
+/* Playback bugfix only — preserve the original AZMET TV visual design. */
+.live-screen .youtube-video-host,
+.live-screen .youtube-player-mount,
+.live-screen .youtube-video-host iframe,
+.live-screen .youtube-player-mount iframe {
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.live-screen .youtube-video-host {
+  z-index:3!important;
+  pointer-events:auto!important;
+}
+.live-screen .youtube-player-mount {
+  overflow:hidden!important;
+  background:#050609!important;
+}
+.live-screen .live-video-poster {
+  z-index:1!important;
+  pointer-events:none!important;
+}
+.live-screen .broadcast-empty-overlay {
+  z-index:15!important;
+}
+.live-screen[data-player-verified="true"] .broadcast-empty-overlay {
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transition:opacity .25s ease,visibility .25s ease!important;
+}
+.live-screen .screen-start {
+  z-index:18!important;
+  pointer-events:auto!important;
+}
+@media(max-width:760px) {
+  .live-screen .youtube-video-host,
+  .live-screen .youtube-player-mount,
+  .live-screen .youtube-video-host iframe,
+  .live-screen .youtube-player-mount iframe {
+    min-width:100%!important;
+    min-height:100%!important;
+    width:100%!important;
+    height:100%!important;
+  }
+}
