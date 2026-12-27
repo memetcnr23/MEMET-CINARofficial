@@ -725,8 +725,11 @@ export default function BroadcastApp() {
     let disposed = false;
     let startupTimer: number | undefined;
     let apiPoll: number | undefined;
+    let playerCreationStarted = false;
 
     const init = () => {
+      if (playerCreationStarted) return;
+      playerCreationStarted = true;
       if (disposed || !window.YT?.Player || playerRef.current) return;
       const currentItem = nowRef.current?.current;
       const mount = document.getElementById("cnr-live-player");
@@ -838,13 +841,28 @@ export default function BroadcastApp() {
       }, 120);
     }
 
-    startupTimer = window.setTimeout(() => {
-      if (!playerReadyRef.current && !disposed) {
-        setPlayerVerified(false);
-        setPlayerPlaying(false);
-        setPlayerError("YouTube video oynatıcısı başlatılamadı. Bağlantıyı yenileyip tekrar deneyin.");
-      }
-    }, 20000);
+    // Start the timeout after the API is available and the player instance is
+    // actually constructed, not while the YouTube script is still downloading.
+    const checkPlayerStartup = () => {
+      if (disposed || !playerCreationStarted || playerReadyRef.current) return;
+      startupTimer = window.setTimeout(() => {
+        if (!playerReadyRef.current && !disposed) {
+          setPlayerVerified(false);
+          setPlayerPlaying(false);
+          setPlayerError("YouTube video oynatıcısı başlatılamadı. Bağlantıyı yenileyip tekrar deneyin.");
+        }
+      }, 25000);
+    };
+    if (playerCreationStarted) checkPlayerStartup();
+    else {
+      apiPoll = window.setInterval(() => {
+        if (playerCreationStarted) {
+          if (apiPoll !== undefined) window.clearInterval(apiPoll);
+          apiPoll = undefined;
+          checkPlayerStartup();
+        }
+      }, 120);
+    }
 
     return () => {
       disposed = true;
