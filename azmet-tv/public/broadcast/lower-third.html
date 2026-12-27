@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AZMET TV® · Transparent Lower Third</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent!important;font-family:Arial,Helvetica,sans-serif;color:#fff}
+#stage{position:absolute;left:0;right:0;bottom:7.2%;height:170px;pointer-events:none;display:flex;align-items:center;opacity:0;transform:translateX(-38px);transition:opacity .65s cubic-bezier(.2,.75,.2,1),transform .8s cubic-bezier(.16,1,.3,1)}
+#stage.show{opacity:1;transform:translateX(0)}
+.logoBox{height:102px;width:220px;display:grid;place-items:center;position:relative;z-index:2;flex:none}
+.logoBox:before{content:"";position:absolute;inset:0;background:linear-gradient(125deg,#14171c,#323943 48%,#090b0e);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%);border-left:4px solid #df2439;box-shadow:0 12px 28px #0009}
+.logoBox img{width:76%;max-height:68px;object-fit:contain;position:relative;filter:drop-shadow(0 3px 4px #000b)}
+.panel{height:102px;min-width:340px;max-width:min(900px,calc(100vw - 215px));position:relative;overflow:hidden;background:linear-gradient(110deg,#11151bF2,#0a0d12E8 78%,#161b22E8);border-top:1px solid #9ca5b2;border-bottom:2px solid #a8192d;box-shadow:0 14px 32px #0008;transform:scaleX(.02);transform-origin:left;transition:transform .8s cubic-bezier(.16,1,.3,1)}
+#stage.show .panel{transform:scaleX(1)}
+.panel:before{content:"";position:absolute;top:0;left:0;width:2px;height:100%;background:#e5233a;box-shadow:0 0 14px #ff263f}
+.content{position:relative;padding:16px 28px 13px 31px;opacity:0;transform:translateX(24px);transition:opacity .45s .38s,transform .55s .38s}
+#stage.show .content{opacity:1;transform:translateX(0)}
+.kicker{font-size:10px;font-weight:700;letter-spacing:.22em;color:#ef6675;text-transform:uppercase;margin-bottom:7px}
+.artist{font-size:clamp(18px,2vw,28px);font-weight:800;letter-spacing:.025em;line-height:1.05;text-transform:uppercase;text-shadow:0 2px 7px #000}
+.song{font-size:clamp(14px,1.55vw,21px);font-weight:500;color:#d5d9df;margin-top:5px}
+.info{font-size:10px;color:#aeb5c0;letter-spacing:.11em;margin-top:7px;text-transform:uppercase}
+.sweep{position:absolute;top:-10%;bottom:-10%;left:-24%;width:14%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,#ffffff45,transparent);opacity:0}
+#stage.show .sweep{animation:sweep 1.1s .8s ease-out forwards}
+@keyframes sweep{to{left:120%;opacity:1}}
+@media(max-width:600px){#stage{bottom:5%;height:112px}.logoBox{width:118px;height:72px}.panel{height:72px;min-width:0;max-width:calc(100vw - 112px)}.content{padding:10px 12px}.kicker{font-size:8px;margin-bottom:4px}.artist{font-size:clamp(13px,4vw,18px)}.song{font-size:12px;margin-top:3px}.info{font-size:8px;margin-top:4px}}
+</style></head>
+<body>
+<div id="stage" aria-live="polite"><div class="logoBox"><img id="channelLogo" src="https://raw.githubusercontent.com/memetcnr23/MEMET-CINARofficial/main/cnr-tv-build/public/azmet-tv-logo.webp" alt="AZMET TV®"></div><div class="panel"><div class="content"><div class="kicker" id="kicker">NOW PLAYING · AZMET TV®</div><div class="artist" id="artist">ARTIST NAME</div><div class="song" id="song">SONG TITLE</div><div class="info" id="info">ALBUM · RELEASE YEAR · AZMET RECORDS®</div></div><div class="sweep"></div></div></div>
+<script>
+(()=>{const q=new URLSearchParams(location.search),$=id=>document.getElementById(id),stage=$('stage');let timer=null;function update(v={}){if(v.artist!==undefined)$('artist').textContent=String(v.artist).slice(0,100);if(v.song!==undefined)$('song').textContent=String(v.song).slice(0,120);if(v.info!==undefined)$('info').textContent=String(v.info).slice(0,140);if(v.kicker!==undefined)$('kicker').textContent=String(v.kicker).slice(0,80);if(v.logo)$('channelLogo').src=String(v.logo);stage.classList.remove('show');requestAnimationFrame(()=>stage.classList.add('show'));if(timer)clearTimeout(timer);const secs=Number(v.duration||q.get('duration')||8);if(secs>0&&q.get('stay')!=='1')timer=setTimeout(hide,secs*1000)}function hide(){stage.classList.remove('show');if(timer)clearTimeout(timer);timer=null}const api={show:update,update,hide,cycle:v=>{hide();setTimeout(()=>update(v),450)},setStyle:()=>{},setPosition:()=>{},queue:arr=>{if(Array.isArray(arr)&&arr.length)update(arr[0])}};window.AzmetLowerThird=api;const initial={artist:q.get('artist')||'ARTIST NAME',song:q.get('song')||'SONG TITLE',info:q.get('info')||'ALBUM · RELEASE YEAR · AZMET RECORDS®',kicker:q.get('kicker')||'NOW PLAYING · AZMET TV®',duration:q.get('duration')||8};if(q.has('artist')||q.has('song')||q.get('show')==='1')setTimeout(()=>update(initial),350);window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='AZMET_LT')return;const a=d.action||d.event||d.command;if(['show','update'].includes(a))update(d.payload||d.data||d);else if(a==='hide')hide();else if(a==='cycle')api.cycle(d.payload||d.data||d);else if(a==='queue')api.queue(d.items||d.payload)});})();
+</script></body></html>

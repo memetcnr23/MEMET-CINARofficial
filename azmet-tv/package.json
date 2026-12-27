@@ -1,0 +1,13 @@
+{
+  "name": "azmet-tv-broadcast",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AZMET TV® — bağımsız dijital müzik televizyonu",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "dev": "node --watch --env-file-if-exists=.env server.mjs",
+    "check": "node --check server.mjs && node --check public/app.js"
+  },
+  "engines": { "node": ">=20" }
+}
