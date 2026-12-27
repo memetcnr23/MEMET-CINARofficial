@@ -1229,15 +1229,12 @@ export default function BroadcastApp() {
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
               {youtubeEmbedSrc ? (
-                <iframe
+                <div
                   id="cnr-live-player"
                   key={current?.id || "azmet-live-player"}
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share"
-                  allowFullScreen
-                  loading="eager"
-                  title={`AzMet TV canlı yayın · ${current?.title || "Müzik yayını"}`}
-                  src={youtubeEmbedSrc}
+                  className="youtube-player-mount"
+                  data-video-id={current?.id || ""}
+                  aria-label="AzMet TV video oynatıcısı"
                 />
               ) : (
                 <div className="youtube-player-loading" aria-hidden="true" />
