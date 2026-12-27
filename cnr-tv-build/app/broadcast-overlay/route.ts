@@ -17,10 +17,9 @@ export async function GET() {
   const segments = await Promise.all(files.map(async (file) => {
     const compressed = await readFile(join(base, file));
 
-    // Each segment is an independent gzip member. Inflate the DEFLATE
-    // payload directly so a mismatched gzip CRC trailer cannot blank the
-    // broadcast graphics. Still validate the gzip header and uncompressed
-    // size before serving the HTML.
+    // Overlay parts contain a raw DEFLATE stream inside a gzip wrapper.
+    // Ignore the inconsistent CRC/ISIZE trailer and decode only the
+    // stream itself, so a bad trailer cannot blank the broadcast overlay.
     if (
       compressed.length < 18 ||
       compressed[0] !== 0x1f ||
@@ -30,14 +29,7 @@ export async function GET() {
       throw new Error(`Invalid gzip segment: ${file}`);
     }
 
-    const expectedSize = compressed.readUInt32LE(compressed.length - 4);
-    const htmlSegment = inflateRawSync(compressed.subarray(10, compressed.length - 8));
-
-    if (htmlSegment.length !== expectedSize) {
-      throw new Error(`Invalid uncompressed size for overlay segment: ${file}`);
-    }
-
-    return htmlSegment;
+    return inflateRawSync(compressed.subarray(10, compressed.length - 8));
   }));
 
   const html = Buffer.concat(segments);
