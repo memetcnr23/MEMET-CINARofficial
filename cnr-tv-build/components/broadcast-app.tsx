@@ -767,8 +767,14 @@ export default function BroadcastApp() {
               : 0;
             const target = Math.max(0, currentItem.offsetSeconds + elapsed);
             try { event.target.seekTo(target, true); } catch {}
-            event.target.playVideo();
+            try { event.target.playVideo(); } catch {}
             setPlayerReady(true);
+            // Keep video mounted when browser autoplay policies require a tap.
+            window.setTimeout(() => {
+              if (!disposed && playerReadyRef.current && !playerRef.current) {
+                setPlayerError("YouTube oynatıcı başlatılamadı. Yeniden deneyin.");
+              }
+            }, 12000);
           },
           onStateChange: (event) => {
             const states = window.YT?.PlayerState;
@@ -806,8 +812,10 @@ export default function BroadcastApp() {
       });
     };
 
-    // Reuse an API already loaded by the previous page, or load it once.
-    if (!window.YT?.Player && !document.querySelector('script[data-cnr-yt-api="true"]')) {
+    // Reuse an API loaded elsewhere on the site. If a script tag exists but
+    // its callback was fired on a previous route, keep polling the ready global.
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-cnr-yt-api="true"]');
+    if (!window.YT?.Player && !existingScript) {
       const script = document.createElement("script");
       script.src = "https://www.youtube.com/iframe_api";
       script.async = true;
@@ -819,14 +827,16 @@ export default function BroadcastApp() {
       document.head.appendChild(script);
     }
 
-    // Poll until the global API is ready; this avoids losing the callback if
-    // another route or component installed the API script first.
-    apiPoll = window.setInterval(() => {
-      if (window.YT?.Player) {
-        if (apiPoll !== undefined) window.clearInterval(apiPoll);
-        init();
-      }
-    }, 120);
+    if (window.YT?.Player) {
+      init();
+    } else {
+      apiPoll = window.setInterval(() => {
+        if (window.YT?.Player) {
+          if (apiPoll !== undefined) window.clearInterval(apiPoll);
+          init();
+        }
+      }, 120);
+    }
 
     startupTimer = window.setTimeout(() => {
       if (!playerReadyRef.current && !disposed) {
@@ -857,17 +867,16 @@ export default function BroadcastApp() {
     if (!player) return;
 
     let previousTime = -1;
-    let startedAt = Date.now();
     let verified = false;
     let checks = 0;
+    // YouTube reports PLAYING before its first decoded frame. Give slow mobile
+    // connections enough time; never cover a valid playing iframe on a timer.
     const timer = window.setInterval(() => {
       checks += 1;
       try {
+        const state = player.getPlayerState();
         const currentTime = player.getCurrentTime();
-        const loaded = player.getVideoLoadedFraction();
-        const iframe = document.querySelector<HTMLIFrameElement>(".youtube-video-host iframe");
-        const iframeLoaded = Boolean(iframe && iframe.isConnected && iframe.getAttribute("src")?.includes("youtube"));
-        if (previousTime >= 0 && currentTime > previousTime + 0.35 && iframeLoaded) {
+        if (state === 1 && previousTime >= 0 && currentTime > previousTime + 0.15) {
           verified = true;
           setPlayerVerified(true);
           setPlayerError("");
@@ -875,21 +884,15 @@ export default function BroadcastApp() {
           return;
         }
         previousTime = currentTime;
-
-        if (Date.now() - startedAt > 10000 && !verified) {
+        if (checks >= 30 && !verified) {
+          // A blocked/private video is reported by the official onError event.
+          // A slow frame response alone is not proof of a playback failure.
           window.clearInterval(timer);
-          setPlayerVerified(false);
-          setPlayerPlaying(false);
-          setPlayerError("Video görüntüsü YouTube'dan gelmedi. Kapağı aşağıda tuttuk; klibi YouTube'da açarak izleyebilirsiniz.");
         }
       } catch {
-        if (checks > 12) {
-          window.clearInterval(timer);
-          setPlayerVerified(false);
-          setPlayerError("Oynatıcıdan görüntü doğrulaması alınamadı.");
-        }
+        if (checks >= 30) window.clearInterval(timer);
       }
-    }, 900);
+    }, 1000);
 
     return () => window.clearInterval(timer);
   }, [pathname, current?.id, currentHlsUrl, playerReady, playerPlaying]);
