@@ -1,3 +1,6 @@
+packages:
+  - "cnr-tv-build"
+
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
