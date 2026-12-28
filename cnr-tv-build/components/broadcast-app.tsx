@@ -781,6 +781,11 @@ export default function BroadcastApp() {
               iframe.referrerPolicy = "strict-origin-when-cross-origin";
               iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
               iframe.title = "AzMet TV canlı müzik yayını";
+              // The embedded YouTube surface must never receive taps or keyboard focus.
+              // All viewer input is handled by AzMet TV's own player controls.
+              iframe.tabIndex = -1;
+              iframe.style.pointerEvents = "none";
+              iframe.setAttribute("aria-hidden", "true");
             }
             event.target.mute();
             event.target.setVolume?.(0);
