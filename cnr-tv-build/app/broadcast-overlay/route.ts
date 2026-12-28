@@ -1,28 +1,23 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
+import { AZMET_FULL_BROADCAST_B64 } from "@/lib/azmet-full-broadcast-payload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const encoded = readFileSync(
-      join(process.cwd(), "public", "azmet-tv-transparent-broadcast.br.b64"),
-      "utf8"
-    ).trim();
-    if (encoded.length !== 36412) {
-      throw new Error(`AZMET supplied overlay payload length mismatch: ${encoded.length}`);
+    if (AZMET_FULL_BROADCAST_B64.length !== 36412) {
+      throw new Error(`AZMET supplied overlay payload size mismatch: ${AZMET_FULL_BROADCAST_B64.length}`);
     }
 
-    const html = brotliDecompressSync(Buffer.from(encoded, "base64")).toString("utf8");
+    const html = brotliDecompressSync(Buffer.from(AZMET_FULL_BROADCAST_B64, "base64")).toString("utf8");
     if (
       !html.includes("window.AzmetTV") ||
       !html.includes("AZMET_TV") ||
       !html.includes("AZMET TV") ||
       !html.includes("backgroundColor = 'rgba(0, 0, 0, 0)'")
     ) {
-      throw new Error("AZMET supplied transparent overlay failed integrity validation");
+      throw new Error("AZMET supplied transparent overlay integrity check failed");
     }
 
     return new Response(html, {
@@ -38,10 +33,7 @@ export async function GET() {
     console.error("[AZMET SUPPLIED TRANSPARENT OVERLAY]", error);
     return new Response("AZMET TV transparent broadcast overlay could not be loaded.", {
       status: 503,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store"
-      }
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
     });
   }
 }
