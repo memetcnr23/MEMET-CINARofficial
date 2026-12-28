@@ -337,7 +337,8 @@ export default function BroadcastApp() {
   const [darkMode, setDarkMode] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [subtitleEnabled, setSubtitleEnabled] = useState(false);
-  const [clock, setClock] = useState(new Date());
+  // Keep server and first client render identical; start the real clock after hydration.
+  const [clock, setClock] = useState(() => new Date(0));
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
   const [weatherError, setWeatherError] = useState("");
   const [newsArticles, setNewsArticles] = useState<Array<{title:string;summary:string;url:string;image:string|null;source:string;category:string;publishedAt:string}>>([]);
@@ -571,6 +572,7 @@ export default function BroadcastApp() {
   }, []);
 
   useEffect(() => {
+    setClock(new Date());
     const timer = window.setInterval(() => setClock(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
