@@ -1291,6 +1291,7 @@ export default function BroadcastApp() {
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
               <div
+                key={current?.id || "azmet-live-player"}
                 id="cnr-live-player"
                 className="youtube-player-mount"
                 data-video-id={current?.id || ""}
