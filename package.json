@@ -51,5 +51,6 @@
         "types"
       ]
     }
-  }
+  },
+  "packageManager": "pnpm@11.29.1"
 }
