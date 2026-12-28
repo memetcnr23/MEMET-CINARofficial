@@ -695,3 +695,69 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .live-screen[data-player-source="youtube"][data-player-verified="true"] .youtube-video-host iframe {
   pointer-events:auto!important;
 }
+
+
+/* ANDROID WEBVIEW VIDEO COMPOSITING FIX —
+   YouTube's inline video decodes correctly, but WebView can paint a white
+   surface when the video iframe is inside an isolated, clipped, rounded
+   stacking context. Keep the 16:9 geometry but remove those compositing traps. */
+@media (max-width: 760px) {
+  .live-screen {
+    isolation:auto!important;
+    overflow:visible!important;
+    contain:none!important;
+    transform:none!important;
+    -webkit-transform:none!important;
+    clip-path:none!important;
+    border-radius:0!important;
+    -webkit-mask-image:none!important;
+    mask-image:none!important;
+  }
+  .live-screen::before,
+  .live-screen::after {
+    display:none!important;
+    content:none!important;
+  }
+  .live-screen .youtube-video-host,
+  .live-screen .youtube-player-mount,
+  .live-screen .youtube-video-host iframe,
+  .live-screen .youtube-player-mount iframe {
+    isolation:auto!important;
+    contain:none!important;
+    transform:none!important;
+    -webkit-transform:none!important;
+    filter:none!important;
+    clip-path:none!important;
+    border-radius:0!important;
+    -webkit-mask-image:none!important;
+    mask-image:none!important;
+    will-change:auto!important;
+    backface-visibility:visible!important;
+    -webkit-backface-visibility:visible!important;
+  }
+  .live-screen .youtube-video-host {
+    overflow:visible!important;
+    background:#020306!important;
+  }
+  .live-screen .youtube-video-host iframe,
+  .live-screen .youtube-player-mount iframe {
+    pointer-events:auto!important;
+    object-fit:contain!important;
+    background:#020306!important;
+  }
+  .live-screen .live-video-poster {
+    border-radius:0!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  .live-screen .azmet-broadcast-overlay {
+    transform:none!important;
+    -webkit-transform:none!important;
+    filter:none!important;
+    clip-path:none!important;
+    contain:none!important;
+    border-radius:0!important;
+    will-change:auto!important;
+    background:transparent!important;
+  }
+}
