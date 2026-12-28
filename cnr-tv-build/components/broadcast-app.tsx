@@ -1090,15 +1090,6 @@ export default function BroadcastApp() {
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
             <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
-            <div
-              className="live-video-poster"
-              aria-hidden="true"
-              style={{
-                backgroundImage: current
-                  ? `linear-gradient(90deg,rgba(5,9,15,.55),rgba(5,9,15,.08)),url("${thumb(current.id)}")`
-                  : undefined
-              }}
-            />
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
               setPlayerError("");
               setPlayerPlaying(true);
@@ -1119,15 +1110,6 @@ export default function BroadcastApp() {
                 title="AzMet TV video oynatıcısı"
               />
             </div>}
-            {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
-              <Radio size={28} />
-              <b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b>
-              <span>{playerError || (catalogError || "Yayın bağlantısı hazırlanıyor.")}</span>
-              <small>{playerError ? "Yayın çizelgesi korunuyor. Klip için alternatif izleme bağlantısı hazır." : "Klip bilgileri yükleniyor."}</small>
-              {current && <a href={`https://www.youtube.com/watch?v=${current.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE <ArrowUpRight size={14} /></a>}
-              <strong>AZMET TV® · ON AIR</strong>
-            </div>}
-            {current && !playerVerified && !playerError && (currentHlsUrl || !HLS_ONLY) && <button className="screen-start" onClick={startWithSound}><Play fill="currentColor" size={19} /> YAYINI BAŞLAT</button>}
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
