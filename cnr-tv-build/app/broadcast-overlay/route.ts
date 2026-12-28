@@ -19,11 +19,11 @@ export async function GET() {
 
     let html = bytes.toString("utf8");
     if (
-      !html.includes('id="tv-corner-bug"') ||
-      !html.includes('id="lt-composition"') ||
-      !html.includes('id="clip-transition-layer"') ||
+      !html.includes("#tv-corner-bug") ||
+      !html.includes("#lt-composition") ||
+      !html.includes("#clip-transition-layer") ||
       !html.includes("window.AzmetTV") ||
-      !html.includes("backgroundColor = 'rgba(0, 0, 0, 0)'")
+      !html.includes("background-color: rgba(0, 0, 0, 0) !important;")
     ) {
       throw new Error("Original AzMet TV HTML overlay integrity check failed");
     }
