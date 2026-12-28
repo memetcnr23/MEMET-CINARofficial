@@ -1147,8 +1147,9 @@ export default function BroadcastApp() {
             <iframe
               ref={broadcastOverlayRef}
               className="azmet-broadcast-overlay"
-              src="/broadcast-overlay?mode=bug&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&dur=3.1&hold=4.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
-              title="AZMET TV yayın alt bandı ve kanal logosu"
+              src="/broadcast-overlay?mode=bug&bug=1&bugLoop=1&bugHold=4.8&bugFoldDur=1.45&duration=3.3&hold=4.8&stingerDuration=2.15&loop=0&stingerOnChange=0&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp&v=20261228-azmet-transparent-v2"
+              title="AZMET TV şeffaf kanal logosu ve dinamik alt bandı"
+              style={{ background: "transparent", border: 0 }}
               aria-hidden="true"
               tabIndex={-1}
               onLoad={() => setBroadcastOverlayReady(true)}
