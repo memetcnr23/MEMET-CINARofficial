@@ -1463,3 +1463,56 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .live-screen .azmet-tv-native-overlay {
   pointer-events:none!important;
 }
+
+
+/* UPLOADED ORIGINAL AZMET TV OVERLAY — viewport follows the live video frame. */
+.live-screen {
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:#000!important;
+}
+.live-screen .youtube-video-host,
+.live-screen .youtube-player-mount,
+.live-screen > .cnr-hls-video,
+.live-screen > video {
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  z-index:8!important;
+}
+.live-screen .azmet-supplied-broadcast-overlay {
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  background-color:rgba(0,0,0,0)!important;
+  opacity:1!important;
+  visibility:visible!important;
+  z-index:20!important;
+  pointer-events:none!important;
+  touch-action:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+  isolation:auto!important;
+}
+.live-screen .azmet-supplied-broadcast-overlay html,
+.live-screen .azmet-supplied-broadcast-overlay body {
+  background:transparent!important;
+  background-color:rgba(0,0,0,0)!important;
+}
+@media (max-width:760px) {
+  .live-screen .azmet-supplied-broadcast-overlay {
+    border-radius:0!important;
+    transform:none!important;
+    filter:none!important;
+  }
+}
