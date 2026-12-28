@@ -43,7 +43,7 @@ export async function GET() {
         #tv-corner-bug * ,#lt-anchor * ,#clip-transition-layer * {
           pointer-events:none!important;
         }
-        #clip-transition-layer {visibility:visible!important;pointer-events:none!important}
+        #clip-transition-layer {pointer-events:none!important}
       </style>
     `;
     html = html.replace("</head>", integrationStyle + "\\n</head>");
