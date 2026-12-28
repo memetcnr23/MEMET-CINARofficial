@@ -252,13 +252,11 @@ export default function BroadcastApp() {
     ? requestedPath
     : "/";
   const router = useRouter();
-  const playerRef = useRef<YTPlayer | null>(null);
+  const youtubeFrameRef = useRef<HTMLIFrameElement | null>(null);
   const broadcastOverlayRef = useRef<HTMLIFrameElement | null>(null);
   const overlayClipIdRef = useRef("");
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
-  const playerReadyRef = useRef(false);
-  const loadedVideoRef = useRef("");
   const nowRef = useRef<NowPlaying | null>(null);
   const lowerWindowRef = useRef("");
   const transitionTimerRef = useRef<number | null>(null);
@@ -281,6 +279,7 @@ export default function BroadcastApp() {
   const [broadcastOverlayReady, setBroadcastOverlayReady] = useState(false);
   const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
+  const [youtubeEmbedSrc, setYoutubeEmbedSrc] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -618,6 +617,14 @@ export default function BroadcastApp() {
     try { setSubtitleEnabled(localStorage.getItem("cnr-subtitles-enabled") === "true"); } catch {}
   }, []);
 
+  const sendYoutubeCommand = (func: string, args: unknown[] = []) => {
+    const frame = youtubeFrameRef.current?.contentWindow;
+    if (!frame) return;
+    try {
+      frame.postMessage(JSON.stringify({ event: "command", func, args }), "https://www.youtube.com");
+    } catch { /* The iframe may still be navigating. */ }
+  };
+
   const toggleSubtitles = () => {
     const next = !subtitleEnabled;
     if (currentHlsUrl) {
@@ -630,18 +637,11 @@ export default function BroadcastApp() {
         tracks[i].mode = next ? "showing" : "disabled";
       }
     } else {
-      const player = playerRef.current;
-      if (!player || !playerReadyRef.current) {
-        notify("Altyazı ayarı için oynatıcı hazırlanıyor.");
+      if (!youtubeFrameRef.current) {
+        notify("Altyazı ayarı için video henüz yüklenmedi.");
         return;
       }
-      try {
-        if (!player.setOption) throw new Error("captions API unavailable");
-        player.setOption("captions", "track", next ? { languageCode: "tr" } : {});
-      } catch {
-        notify("Bu videoda açılabilir bir altyazı parçası bulunamadı.");
-        return;
-      }
+      sendYoutubeCommand("toggleCaptions");
     }
     setSubtitleEnabled(next);
     try { localStorage.setItem("cnr-subtitles-enabled", String(next)); } catch {}
@@ -795,228 +795,64 @@ export default function BroadcastApp() {
     return () => window.clearInterval(timer);
   }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id, playerReady]);
 
+  // Build a direct YouTube embed URL. The React-owned iframe is never
+  // replaced by the IFrame API, avoiding the Android blank-frame regression.
   useEffect(() => {
-    if (
-      pathname !== "/canli-yayin" ||
-      HLS_ONLY ||
-      currentHlsUrl ||
-      !current?.id
-    ) return;
-
-    let disposed = false;
-    let startupTimer: number | undefined;
-    let apiPoll: number | undefined;
-    let playerCreationStarted = false;
-
-    const init = () => {
-      if (playerCreationStarted) return;
-      playerCreationStarted = true;
-      if (disposed || !window.YT?.Player || playerRef.current) return;
-      const currentItem = nowRef.current?.current;
-      const mount = document.getElementById("cnr-live-player");
-      if (!currentItem || !(mount instanceof HTMLDivElement)) return;
-
-      // Let the official YouTube API create its iframe inside a React-owned
-      // container. React must not own the iframe that the API replaces or
-      // mutates; on mobile this prevents a stale/blank iframe document.
-      playerRef.current = new window.YT.Player("cnr-live-player", {
-        videoId: currentItem.clip.id,
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          disablekb: 1,
-          rel: 0,
-          playsinline: 1,
-          fs: 0,
-          iv_load_policy: 3,
-          cc_load_policy: 0,
-          hl: "tr",
-          enablejsapi: 1,
-          origin: window.location.origin
-        },
-        events: {
-          onReady: (event) => {
-            if (startupTimer !== undefined) window.clearTimeout(startupTimer);
-            setPlayerError("");
-            playerReadyRef.current = true;
-            loadedVideoRef.current = currentItem.clip.id;
-            event.target.mute();
-            setMuted(true);
-            const latest = nowRef.current;
-            const elapsed = latest
-              ? Math.max(0, (Date.now() - Date.parse(latest.serverTime)) / 1000)
-              : 0;
-            const target = Math.max(0, currentItem.offsetSeconds + elapsed);
-            try { event.target.seekTo(target, true); } catch {}
-            try { event.target.playVideo(); } catch {}
-            setPlayerReady(true);
-            // Keep video mounted when browser autoplay policies require a tap.
-            window.setTimeout(() => {
-              if (!disposed && playerReadyRef.current && !playerRef.current) {
-                setPlayerError("YouTube oynatıcı başlatılamadı. Yeniden deneyin.");
-              }
-            }, 12000);
-          },
-          onStateChange: (event) => {
-            const states = window.YT?.PlayerState;
-            if (!states) return;
-            const playing = event.data === states.PLAYING;
-            setPlayerPlaying(playing);
-            // Trust the official player state instead of mobile-sensitive iframe heuristics.
-            if (playing) {
-              setPlayerVerified(true);
-              setPlayerError("");
-              if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-              transitionTimerRef.current = window.setTimeout(() => setVideoTransitioning(false), 420);
-            }
-          },
-          onApiChange: (event) => {
-            const captionsOn = localStorage.getItem("cnr-subtitles-enabled") === "true";
-            try { event.target.setOption?.("captions", "track", captionsOn ? { languageCode: "tr" } : {}); } catch {}
-          },
-          onError: (event) => {
-            if (startupTimer !== undefined) window.clearTimeout(startupTimer);
-            const errorCode = Number(event?.data || 0);
-            const reason = errorCode === 101 || errorCode === 150
-              ? "Bu klibin YouTube tarafından site içinde oynatılmasına izin verilmiyor."
-              : errorCode === 100
-                ? "Bu klip YouTube'da kaldırılmış veya gizli."
-                : errorCode === 153
-                  ? "YouTube oynatıcısı sayfanın kimliğini doğrulayamadı."
-                  : "YouTube video akışını başlatamadı. İnternet bağlantısını kontrol edin.";
-            setPlayerPlaying(false);
-            setPlayerVerified(false);
-            setPlayerError(reason);
-            notify(reason);
-          }
-        }
-      });
-    };
-
-    // Reuse an API loaded elsewhere on the site. If a script tag exists but
-    // its callback was fired on a previous route, keep polling the ready global.
-    const existingScript = document.querySelector<HTMLScriptElement>('script[data-cnr-yt-api="true"]');
-    if (!window.YT?.Player && !existingScript) {
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      script.async = true;
-      script.dataset.cnrYtApi = "true";
-      script.onerror = () => {
-        setPlayerError("YouTube oynatıcı servisi yüklenemedi.");
-        notify("YouTube oynatıcı servisi yüklenemedi.");
-      };
-      document.head.appendChild(script);
-    }
-
-    if (window.YT?.Player) {
-      init();
-    } else {
-      apiPoll = window.setInterval(() => {
-        if (window.YT?.Player) {
-          if (apiPoll !== undefined) window.clearInterval(apiPoll);
-          init();
-        }
-      }, 120);
-    }
-
-    // Start the timeout after the API is available and the player instance is
-    // actually constructed, not while the YouTube script is still downloading.
-    const checkPlayerStartup = () => {
-      if (disposed || !playerCreationStarted || playerReadyRef.current) return;
-      startupTimer = window.setTimeout(() => {
-        if (!playerReadyRef.current && !disposed) {
-          setPlayerVerified(false);
-          setPlayerPlaying(false);
-          setPlayerError("YouTube video oynatıcısı başlatılamadı. Bağlantıyı yenileyip tekrar deneyin.");
-        }
-      }, 25000);
-    };
-    if (playerCreationStarted) checkPlayerStartup();
-    else {
-      apiPoll = window.setInterval(() => {
-        if (playerCreationStarted) {
-          if (apiPoll !== undefined) window.clearInterval(apiPoll);
-          apiPoll = undefined;
-          checkPlayerStartup();
-        }
-      }, 120);
-    }
-
-    return () => {
-      disposed = true;
-      if (startupTimer !== undefined) window.clearTimeout(startupTimer);
-      if (apiPoll !== undefined) window.clearInterval(apiPoll);
-      playerRef.current?.destroy();
-      playerRef.current = null;
-      playerReadyRef.current = false;
-      loadedVideoRef.current = "";
-      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-      transitionTimerRef.current = null;
-      setVideoTransitioning(false);
+    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !current?.id) {
+      setYoutubeEmbedSrc("");
       setPlayerReady(false);
-      setPlayerPlaying(false);
-    };
+      setPlayerVerified(false);
+      return;
+    }
+    const item = syncedNowPlaying?.current;
+    const start = Math.max(0, Math.floor(item?.offsetSeconds || 0));
+    const params = new URLSearchParams({
+      autoplay: "1",
+      mute: "1",
+      controls: "0",
+      disablekb: "1",
+      rel: "0",
+      playsinline: "1",
+      fs: "0",
+      iv_load_policy: "3",
+      cc_load_policy: "0",
+      hl: "tr",
+      enablejsapi: "1",
+      origin: window.location.origin,
+      start: String(start)
+    });
+    setPlayerReady(false);
+    setPlayerVerified(false);
+    setPlayerPlaying(false);
+    setPlayerError("");
+    setYoutubeEmbedSrc(`https://www.youtube.com/embed/${encodeURIComponent(current.id)}?${params.toString()}`);
   }, [pathname, current?.id, currentHlsUrl]);
-  useEffect(() => {
-    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReady || !playerPlaying) return;
-    const player = playerRef.current;
-    if (!player) return;
-
-    let previousTime = -1;
-    let verified = false;
-    let checks = 0;
-    // YouTube reports PLAYING before its first decoded frame. Give slow mobile
-    // connections enough time; never cover a valid playing iframe on a timer.
-    const timer = window.setInterval(() => {
-      checks += 1;
-      try {
-        const state = player.getPlayerState();
-        const currentTime = player.getCurrentTime();
-        if (state === 1 && previousTime >= 0 && currentTime > previousTime + 0.15) {
-          verified = true;
-          setPlayerVerified(true);
-          setPlayerError("");
-          window.clearInterval(timer);
-          return;
-        }
-        previousTime = currentTime;
-        if (checks >= 30 && !verified) {
-          // A blocked/private video is reported by the official onError event.
-          // A slow frame response alone is not proof of a playback failure.
-          window.clearInterval(timer);
-        }
-      } catch {
-        if (checks >= 30) window.clearInterval(timer);
-      }
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [pathname, current?.id, currentHlsUrl, playerReady, playerPlaying]);
 
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReadyRef.current) return;
+    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !youtubeEmbedSrc) return;
     const sync = () => {
+      const item = nowRef.current?.current;
       const data = nowRef.current;
-      const item = data?.current;
-      const player = playerRef.current;
-      if (!item || !player || !playerReadyRef.current) return;
-      const age = Math.max(0, (Date.now() - Date.parse(data.serverTime)) / 1000);
-      const target = Math.max(0, item.offsetSeconds + age);
-      if (loadedVideoRef.current !== item.clip.id) {
-        setVideoTransitioning(true);
-        if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-        loadedVideoRef.current = item.clip.id;
-        player.loadVideoById({ videoId: item.clip.id, startSeconds: target });
-        return;
-      }
-      const actual = player.getCurrentTime();
-      if (Number.isFinite(actual) && Math.abs(actual - target) > 8) player.seekTo(target, true);
-      if (player.getPlayerState() !== 1 && player.getPlayerState() !== 3) player.playVideo();
+      if (!item || !data) return;
+      const serverTime = Date.parse(data.serverTime);
+      const elapsed = Number.isFinite(serverTime) ? Math.max(0, (Date.now() - serverTime) / 1000) : 0;
+      const target = Math.max(0, item.offsetSeconds + elapsed);
+      sendYoutubeCommand("seekTo", [target, true]);
+      sendYoutubeCommand("playVideo");
     };
-    sync();
     const timer = window.setInterval(sync, 12000);
     return () => window.clearInterval(timer);
-  }, [pathname, syncedNowPlaying?.current.clip.id]);
+  }, [pathname, current?.id, currentHlsUrl, youtubeEmbedSrc]);
+
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || !current?.id) return;
+    setVideoTransitioning(true);
+    if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = window.setTimeout(() => setVideoTransitioning(false), 420);
+    return () => {
+      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    };
+  }, [pathname, current?.id]);
 
   useEffect(() => {
     const onFullscreen = () => setFullScreen(Boolean(document.fullscreenElement));
@@ -1073,16 +909,14 @@ export default function BroadcastApp() {
       else { video.pause(); setPlayerPlaying(false); }
       return;
     }
-    const player = playerRef.current;
     if (HLS_ONLY && !currentHlsUrl) { notify("HLS yayın manifesti henüz tanımlanmadı."); return; }
-    if (!player || !playerReadyRef.current) { notify("Oynatıcı hazırlanıyor."); return; }
-    if (player.getPlayerState() === 1 && playerVerified) {
-      player.pauseVideo();
+    if (!youtubeFrameRef.current) { notify("Oynatıcı hazırlanıyor."); return; }
+    if (playerPlaying) {
+      sendYoutubeCommand("pauseVideo");
       setPlayerPlaying(false);
     } else {
       setPlayerError("");
-      setPlayerVerified(false);
-      player.playVideo();
+      sendYoutubeCommand("playVideo");
       setPlayerPlaying(true);
     }
   };
@@ -1102,14 +936,13 @@ export default function BroadcastApp() {
       return;
     }
 
-    const player = playerRef.current;
-    if (!player || !playerReadyRef.current) {
+    if (!youtubeFrameRef.current) {
       notify("Ses kontrolü için oynatıcı hazırlanıyor.");
       return;
     }
-    const nextMuted = !player.isMuted();
-    if (nextMuted) player.mute();
-    else { player.unMute(); player.setVolume?.(100); }
+    const nextMuted = !muted;
+    if (nextMuted) sendYoutubeCommand("mute");
+    else { sendYoutubeCommand("unMute"); sendYoutubeCommand("setVolume", [100]); }
     setMuted(nextMuted);
     setSoundEnabled(!nextMuted);
     try { localStorage.setItem("cnr-sound", String(!nextMuted)); } catch {}
@@ -1118,14 +951,13 @@ export default function BroadcastApp() {
   const toggleSoundPreference = () => {
     const next = !soundEnabled;
     const video = currentHlsUrl ? hlsVideoRef.current : null;
-    const player = playerRef.current;
     if (video) {
       video.muted = !next;
       setMuted(!next);
       if (next && video.paused) void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Ses tercihi kaydedildi. Oynatmayı başlatmak için ekrana dokunun."));
-    } else if (player && playerReadyRef.current) {
-      if (next) { player.unMute(); player.setVolume?.(100); }
-      else player.mute();
+    } else if (youtubeFrameRef.current) {
+      if (next) { sendYoutubeCommand("unMute"); sendYoutubeCommand("setVolume", [100]); }
+      else sendYoutubeCommand("mute");
       setMuted(!next);
     } else {
       setMuted(!next);
@@ -1138,14 +970,14 @@ export default function BroadcastApp() {
   const startWithSound = () => {
     const video = currentHlsUrl ? hlsVideoRef.current : null;
     if (video) { video.muted = false; setMuted(false); setSoundEnabled(true); localStorage.setItem("cnr-sound", "true"); void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Oynatma başlatılamadı. Yeniden deneyin.")); return; }
-    const player = playerRef.current;
     if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için AzMet TV HLS manifest adresi gerekli."); return; }
-    if (!player || !playerReadyRef.current) {
+    if (!youtubeFrameRef.current) {
       notify("Canlı yayın hazırlanıyor. Birkaç saniye sonra tekrar deneyin.");
       return;
     }
-    player.unMute();
-    player.playVideo();
+    sendYoutubeCommand("unMute");
+    sendYoutubeCommand("setVolume", [100]);
+    sendYoutubeCommand("playVideo");
     setPlayerPlaying(true);
     setMuted(false);
     setSoundEnabled(true);
@@ -1174,15 +1006,12 @@ export default function BroadcastApp() {
       notify("Yayın çizelgesinin canlı konumuna dönüldü.");
       return;
     }
-    const player = playerRef.current;
-    if (player && playerReadyRef.current) {
-      const data = nowRef.current;
-      const item = data?.current;
-      if (data && item) {
-        const elapsed = Math.max(0, (Date.now() - Date.parse(data.serverTime)) / 1000);
-        player.seekTo(item.offsetSeconds + elapsed, true);
-      }
-      player.playVideo();
+    const data = nowRef.current;
+    const item = data?.current;
+    if (youtubeFrameRef.current && data && item) {
+      const elapsed = Math.max(0, (Date.now() - Date.parse(data.serverTime)) / 1000);
+      sendYoutubeCommand("seekTo", [item.offsetSeconds + elapsed, true]);
+      sendYoutubeCommand("playVideo");
       notify("Canlı konuma dönüldü.");
     }
   };
@@ -1290,13 +1119,30 @@ export default function BroadcastApp() {
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
-              <div
-                key={current?.id || "azmet-live-player"}
-                id="cnr-live-player"
-                className="youtube-player-mount"
-                data-video-id={current?.id || ""}
-                title="AzMet TV video oynatıcısı"
-              />
+              {youtubeEmbedSrc ? (
+                <iframe
+                  key={current?.id || "azmet-live-player"}
+                  ref={youtubeFrameRef}
+                  id="cnr-live-player"
+                  className="youtube-player-mount"
+                  src={youtubeEmbedSrc}
+                  title="AzMet TV video oynatıcısı"
+                  data-video-id={current?.id || ""}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  loading="eager"
+                  onLoad={() => {
+                    setPlayerError("");
+                    setPlayerReady(true);
+                    setPlayerVerified(true);
+                    setPlayerPlaying(true);
+                    sendYoutubeCommand("playVideo");
+                  }}
+                />
+              ) : (
+                <div className="youtube-player-loading" aria-hidden="true" />
+              )}
             </div>}
             <iframe
               ref={broadcastOverlayRef}
