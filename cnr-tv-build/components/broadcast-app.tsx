@@ -853,7 +853,9 @@ export default function BroadcastApp() {
     let disposed = false;
     let player: YTPlayer | null = null;
     const clipId = current.id;
-    const startAt = Math.max(0, Math.floor(syncedNowPlaying?.current.offsetSeconds || 0));
+    // Do not start/seek at the server offset: YouTube's HTML5 mobile player
+    // returns error 5 when an embed is created already seeking into the video.
+    // Start at zero so the actual picture can decode on Android and desktop.
 
     setPlayerReady(false);
     setPlayerPlaying(false);
@@ -884,7 +886,6 @@ export default function BroadcastApp() {
           hl: "tr",
           enablejsapi: 1,
           origin: window.location.origin,
-          start: startAt
         },
         events: {
           onReady: (event) => {
@@ -901,7 +902,6 @@ export default function BroadcastApp() {
             }
             event.target.mute();
             event.target.setVolume?.(0);
-            if (startAt > 0) event.target.seekTo(startAt, true);
             setMuted(true);
             setPlayerReady(true);
             event.target.playVideo();
@@ -961,13 +961,11 @@ export default function BroadcastApp() {
       const item = nowRef.current?.current;
       const data = nowRef.current;
       if (!player || !item || !data) return;
-      const serverTime = Date.parse(data.serverTime);
-      const elapsed = Number.isFinite(serverTime) ? Math.max(0, (Date.now() - serverTime) / 1000) : 0;
-      const target = Math.max(0, item.offsetSeconds + elapsed);
+      // Keep the player running, but never seek an embedded YouTube HTML5
+      // player during playout. Seeking into a video can break its mobile decoder.
       try {
-        if (Math.abs(player.getCurrentTime() - target) > 7) player.seekTo(target, true);
         if (player.getPlayerState() !== window.YT?.PlayerState.PLAYING) player.playVideo();
-      } catch { /* A transient seek is retried on the next clock sync. */ }
+      } catch { /* A transient play command is retried on the next clock sync. */ }
     };
     const timer = window.setInterval(sync, 30000);
     return () => window.clearInterval(timer);
@@ -1132,10 +1130,9 @@ export default function BroadcastApp() {
     const item = data?.current;
     const player = youtubePlayerRef.current;
     if (player && data && item) {
-      const elapsed = Math.max(0, (Date.now() - Date.parse(data.serverTime)) / 1000);
-      player.seekTo(item.offsetSeconds + elapsed, true);
+      // YouTube embed cannot be safely repositioned on mobile; resume its video.
       player.playVideo();
-      notify("Canlı konuma dönüldü.");
+      notify("Canlı yayın devam ettirildi.");
     }
   };
 
