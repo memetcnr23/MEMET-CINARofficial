@@ -1,32 +1,42 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
-import { AZMET_FULL_BROADCAST_B64 } from "@/lib/azmet-full-broadcast-payload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    if (AZMET_FULL_BROADCAST_B64.length !== 37140) {
-      throw new Error(`AZMET overlay payload size mismatch: ${AZMET_FULL_BROADCAST_B64.length}`);
+    const encoded = readFileSync(
+      join(process.cwd(), "public", "azmet-tv-transparent-broadcast.br.b64"),
+      "utf8"
+    ).trim();
+    if (encoded.length !== 36412) {
+      throw new Error(`AZMET supplied overlay payload length mismatch: ${encoded.length}`);
     }
 
-    const html = brotliDecompressSync(Buffer.from(AZMET_FULL_BROADCAST_B64, "base64")).toString("utf8");
-    if (!html.includes("window.AzmetTV") || !html.includes("AZMET_TV") || !html.includes("AZMET TV")) {
-      throw new Error("AZMET full broadcast overlay integrity check failed");
+    const html = brotliDecompressSync(Buffer.from(encoded, "base64")).toString("utf8");
+    if (
+      !html.includes("window.AzmetTV") ||
+      !html.includes("AZMET_TV") ||
+      !html.includes("AZMET TV") ||
+      !html.includes("backgroundColor = 'rgba(0, 0, 0, 0)'")
+    ) {
+      throw new Error("AZMET supplied transparent overlay failed integrity validation");
     }
 
     return new Response(html, {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+        "Cache-Control": "no-store, max-age=0, must-revalidate",
         "X-Content-Type-Options": "nosniff",
-        "X-AZMET-OVERLAY": "full-broadcast"
+        "X-AZMET-OVERLAY": "user-supplied-transparent-v2"
       }
     });
   } catch (error) {
-    console.error("[AZMET FULL BROADCAST OVERLAY]", error);
-    return new Response("AZMET TV broadcast overlay could not be loaded.", {
+    console.error("[AZMET SUPPLIED TRANSPARENT OVERLAY]", error);
+    return new Response("AZMET TV transparent broadcast overlay could not be loaded.", {
       status: 503,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
