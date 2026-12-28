@@ -1110,6 +1110,44 @@ export default function BroadcastApp() {
                 title="AzMet TV video oynatıcısı"
               />
             </div>}
+            {current && <div className="azmet-tv-native-overlay" aria-label="AzMet TV yayın grafikleri">
+              <div className="azmet-tv-native-logo">
+                <Image src="/azmet-wordmark.webp" alt="AzMet TV®" width={520} height={150} unoptimized priority />
+              </div>
+              <div className="azmet-tv-native-program-bug">
+                <span className="azmet-tv-native-program-bug__play">▶</span>
+                <span className="azmet-tv-native-program-bug__label">MÜZİK KLİP</span>
+                <span className="azmet-tv-native-equalizer" aria-hidden="true">
+                  {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
+                </span>
+                <b>HD</b>
+              </div>
+              <div className="azmet-tv-native-lower-third" key={current.id}>
+                <div className="azmet-tv-native-lower-third__mark">
+                  <Image src="/azmet-mark.webp" alt="" width={108} height={108} unoptimized />
+                </div>
+                <div className="azmet-tv-native-lower-third__copy">
+                  <span><i /> YENİ KLİP · AZMET TV®</span>
+                  <strong>{current.artist || "AZMET TV"}</strong>
+                  <b>{current.songTitle || current.title}</b>
+                  <small>{[current.publisher || current.label, current.album, current.releaseYear].filter(Boolean).join(" · ") || getProgramName(current.category)}</small>
+                </div>
+                <div className="azmet-tv-native-waveform" aria-hidden="true">
+                  {Array.from({ length: 19 }, (_, i) => <i key={i} />)}
+                </div>
+                <div className="azmet-tv-native-lower-third__quality">
+                  <strong>4K</strong>
+                  <span>ULTRA HD</span>
+                </div>
+              </div>
+              <div className="azmet-tv-native-ticker">
+                <strong className="azmet-tv-native-ticker__clock">{clock.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false })}</strong>
+                <div className="azmet-tv-native-ticker__track">
+                  <span>AzMet TV®</span><i>•</i><span>En Yeni Türkçe Klipler</span><i>•</i><span>Hit Şarkılar</span><i>•</i><span>Özel Programlar</span><i>•</i><span>7/24 Müzik</span>
+                </div>
+                <span className="azmet-tv-native-ticker__live"><i /> CANLI YAYIN</span>
+              </div>
+            </div>}
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
