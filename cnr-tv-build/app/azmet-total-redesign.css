@@ -761,3 +761,169 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     background:transparent!important;
   }
 }
+
+
+/* AZMET TV NATIVE GRAPHICS — same-document overlay.
+   Do not use a second full-screen iframe above the YouTube video: some Android
+   WebViews composite iframe surfaces as opaque white/gray layers. */
+.azmet-tv-native-overlay {
+  position:absolute!important;
+  inset:0!important;
+  z-index:12!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+  background:transparent!important;
+  isolation:auto!important;
+}
+.azmet-tv-native-logo {
+  position:absolute!important;
+  top:clamp(9px,2.1%,20px)!important;
+  left:clamp(9px,2.2%,22px)!important;
+  width:clamp(104px,18%,218px)!important;
+  max-height:18%!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  opacity:.98!important;
+  filter:drop-shadow(0 2px 7px rgba(0,0,0,.6))!important;
+}
+.azmet-tv-native-logo img {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  background:transparent!important;
+}
+.azmet-tv-native-lower-third {
+  position:absolute!important;
+  left:clamp(10px,3%,34px)!important;
+  right:clamp(10px,3%,34px)!important;
+  bottom:clamp(10px,4.2%,34px)!important;
+  min-height:clamp(54px,11%,104px)!important;
+  display:grid!important;
+  grid-template-columns:clamp(42px,6.5%,76px) minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:clamp(9px,1.5%,18px)!important;
+  padding:clamp(8px,1.4%,15px) clamp(10px,1.8%,22px)!important;
+  border:1px solid rgba(255,55,48,.88)!important;
+  border-left:3px solid #ff3026!important;
+  border-radius:5px!important;
+  background:
+    linear-gradient(100deg,rgba(6,7,10,.96),rgba(18,9,12,.92) 66%,rgba(5,6,8,.94))!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.11)!important;
+  color:#fff!important;
+  opacity:0!important;
+  transform:translate3d(0,18px,0)!important;
+  animation:azmetNativeLowerThirdIn .58s cubic-bezier(.2,.8,.2,1) forwards!important;
+}
+.azmet-tv-native-lower-third__mark {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+}
+.azmet-tv-native-lower-third__mark img {
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  object-fit:contain!important;
+  background:transparent!important;
+}
+.azmet-tv-native-lower-third__copy {
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  min-width:0!important;
+  gap:2px!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.7)!important;
+}
+.azmet-tv-native-lower-third__copy span {
+  color:#ff665b!important;
+  font-size:clamp(6px,.72vw,9px)!important;
+  font-weight:900!important;
+  letter-spacing:.16em!important;
+  line-height:1.2!important;
+}
+.azmet-tv-native-lower-third__copy strong {
+  overflow:hidden!important;
+  color:#fff!important;
+  font-size:clamp(10px,1.45vw,19px)!important;
+  font-weight:950!important;
+  letter-spacing:.025em!important;
+  line-height:1.15!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+.azmet-tv-native-lower-third__copy b {
+  overflow:hidden!important;
+  color:#f2f3f6!important;
+  font-size:clamp(9px,1.15vw,15px)!important;
+  font-weight:750!important;
+  line-height:1.15!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+.azmet-tv-native-lower-third__copy small {
+  overflow:hidden!important;
+  color:rgba(235,238,244,.68)!important;
+  font-size:clamp(6px,.65vw,8px)!important;
+  letter-spacing:.08em!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+.azmet-tv-native-lower-third__quality {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:clamp(32px,5vw,64px)!important;
+  padding-left:clamp(7px,1.1vw,14px)!important;
+  border-left:1px solid rgba(255,255,255,.18)!important;
+  color:#fff!important;
+  text-align:center!important;
+}
+.azmet-tv-native-lower-third__quality strong {
+  color:#ff4339!important;
+  font-size:clamp(12px,1.7vw,22px)!important;
+  font-weight:950!important;
+  line-height:1!important;
+}
+.azmet-tv-native-lower-third__quality span {
+  margin-top:3px!important;
+  color:#fff!important;
+  font-size:clamp(5px,.55vw,7px)!important;
+  font-weight:900!important;
+  letter-spacing:.1em!important;
+}
+@keyframes azmetNativeLowerThirdIn {
+  0% { opacity:0; transform:translate3d(0,18px,0); }
+  100% { opacity:1; transform:translate3d(0,0,0); }
+}
+@media(max-width:760px) {
+  .azmet-tv-native-logo {
+    top:7px!important;
+    left:8px!important;
+    width:clamp(88px,29%,126px)!important;
+  }
+  .azmet-tv-native-lower-third {
+    left:7px!important;
+    right:7px!important;
+    bottom:7px!important;
+    min-height:52px!important;
+    grid-template-columns:34px minmax(0,1fr) 30px!important;
+    gap:7px!important;
+    padding:6px 8px!important;
+    border-radius:3px!important;
+  }
+  .azmet-tv-native-lower-third__copy span { font-size:6px!important; }
+  .azmet-tv-native-lower-third__copy strong { font-size:10px!important; }
+  .azmet-tv-native-lower-third__copy b { font-size:9px!important; }
+  .azmet-tv-native-lower-third__copy small { font-size:6px!important; }
+  .azmet-tv-native-lower-third__quality { min-width:27px!important; padding-left:5px!important; }
+  .azmet-tv-native-lower-third__quality strong { font-size:12px!important; }
+  .azmet-tv-native-lower-third__quality span { font-size:5px!important; }
+}
