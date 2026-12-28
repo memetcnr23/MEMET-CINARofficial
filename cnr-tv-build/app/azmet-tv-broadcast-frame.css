@@ -276,3 +276,19 @@
 .live-screen .youtube-player-mount iframe{background:#000!important}
 .live-channel-bug .live-channel-logo{max-width:100%!important;max-height:44px!important;object-fit:contain!important}
 @media(max-width:760px){.live-channel-bug{width:clamp(96px,25%,132px)!important}.live-channel-bug .live-channel-logo{max-height:32px!important}}
+
+
+/* AZMET TV FINAL YOUTUBE INPUT LOCK — this outranks verified-player CSS. */
+.live-screen[data-player-source="youtube"] .youtube-video-host,
+.live-screen[data-player-source="youtube"] .youtube-video-host iframe,
+.live-screen[data-player-source="youtube"][data-player-verified="true"] .youtube-video-host,
+.live-screen[data-player-source="youtube"][data-player-verified="true"] .youtube-video-host iframe,
+.live-screen[data-player-source="youtube"] .youtube-player-mount,
+.live-screen[data-player-source="youtube"] .youtube-player-mount iframe {
+  pointer-events:none!important;
+  touch-action:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
