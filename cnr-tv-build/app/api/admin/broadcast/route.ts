@@ -19,6 +19,19 @@ function adminConfig() {
   return url && key ? { url: url + "/rest/v1", key } : null;
 }
 
+function configuredSystem(database: "connected" | "not_configured" | "error") {
+  return {
+    database,
+    worker: "offline",
+    stream: "offline",
+    recorder: "offline",
+    lastHeartbeat: null,
+    aiConfigured: Boolean(process.env.AZMET_AI_API_KEY && process.env.AZMET_AI_MODEL),
+    storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN)
+  };
+}
+
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0" } });
 }
@@ -70,6 +83,13 @@ function errorResponse(error: unknown) {
 
 export async function GET() {
   if (!(await isAdminSession())) return json({ error: "Yönetici oturumu gerekli." }, 401);
+  if (!adminConfig()) {
+    return json({
+      error: "Veritabanı yönetim anahtarı yapılandırılmamış. SUPABASE_SERVICE_ROLE_KEY veya SUPABASE_SECRET_KEY yalnızca Vercel sunucu ortamına eklenmeli.",
+      code: "DATABASE_ADMIN_KEY_MISSING",
+      system: configuredSystem("not_configured")
+    }, 503);
+  }
   try {
     const [assets, programs, ads, schedule, recordings, segments, workers] = await Promise.all([
       dbRequest(TABLES.assets, "select=*&order=created_at.desc&limit=300"),
