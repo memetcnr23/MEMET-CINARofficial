@@ -1440,3 +1440,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     animation:none!important;
   }
 }
+
+
+/* AZMET TV INPUT SHIELD — never pass user touches into YouTube. */
+.live-screen[data-player-source="youtube"] .youtube-video-host,
+.live-screen[data-player-source="youtube"] .youtube-player-mount,
+.live-screen[data-player-source="youtube"] .youtube-video-host iframe,
+.live-screen[data-player-source="youtube"] .youtube-player-mount iframe,
+.live-screen .youtube-video-host iframe,
+.live-screen iframe.youtube-player-mount {
+  pointer-events:none!important;
+  touch-action:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+.live-screen[data-player-source="youtube"] .youtube-video-host,
+.live-screen[data-player-source="youtube"] .youtube-player-mount {
+  pointer-events:none!important;
+}
+.live-screen .azmet-tv-native-overlay {
+  pointer-events:none!important;
+}
