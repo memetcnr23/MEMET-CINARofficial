@@ -821,8 +821,6 @@ export default function BroadcastApp() {
       // mutates; on mobile this prevents a stale/blank iframe document.
       playerRef.current = new window.YT.Player("cnr-live-player", {
         videoId: currentItem.clip.id,
-        width: "100%",
-        height: "100%",
         playerVars: {
           autoplay: 1,
           controls: 0,
