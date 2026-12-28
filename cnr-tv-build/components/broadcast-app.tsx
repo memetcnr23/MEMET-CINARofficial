@@ -389,11 +389,10 @@ export default function BroadcastApp() {
     const isClipChange = Boolean(previousClipId && previousClipId !== item.clip.id);
 
     if (previousClipId !== item.clip.id) {
-      if (lowerWindowRef.current) {
-        overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
-        lowerWindowRef.current = "";
-      }
-
+      // The iframe starts in bug-only mode, so its sample/demo lower third never flashes.
+      // Stop any currently open lower third before publishing the next song metadata.
+      overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
+      lowerWindowRef.current = "";
       overlayWindow.postMessage({ source: "AZMET_LT", action: "update", data }, window.location.origin);
 
       if (isClipChange) {
@@ -419,11 +418,15 @@ export default function BroadcastApp() {
 
     const scheduleWindow = (marker: string, openAt: number, hideAt: number, delayMs = 0) => {
       const revealAt = openAt + delayMs;
-      if (hideAt <= now || revealAt >= hideAt) return;
+      const effectiveHideAt = hideAt + delayMs;
+      // Do not start a 3.3s opening animation when the scheduled window is nearly over.
+      if (effectiveHideAt - now <= closeAnimationMs || revealAt >= effectiveHideAt) return;
 
       const reveal = () => {
-        if (Date.now() >= hideAt) return;
+        if (Date.now() >= effectiveHideAt) return;
         if (lowerWindowRef.current !== marker) {
+          // Switch from logo-only to channel mode only when a real scheduled song is shown.
+          overlayWindow.postMessage({ source: "AZMET_TV", action: "mode", mode: "channel" }, window.location.origin);
           overlayWindow.postMessage({ source: "AZMET_LT", action: "show", data }, window.location.origin);
           lowerWindowRef.current = marker;
         }
@@ -437,7 +440,7 @@ export default function BroadcastApp() {
 
       if (revealAt <= now) reveal();
       else timers.push(window.setTimeout(reveal, revealAt - now));
-      timers.push(window.setTimeout(hide, Math.max(0, hideAt - now)));
+      timers.push(window.setTimeout(hide, Math.max(0, effectiveHideAt - now)));
     };
 
     scheduleWindow(
@@ -1323,7 +1326,7 @@ export default function BroadcastApp() {
             <iframe
               ref={broadcastOverlayRef}
               className="azmet-broadcast-overlay"
-              src="/broadcast-overlay?mode=channel&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&dur=3.1&hold=4.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
+              src="/broadcast-overlay?mode=bug&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&dur=3.1&hold=4.8&stingerDur=1.7&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
               title="AZMET TV yayın alt bandı ve kanal logosu"
               aria-hidden="true"
               tabIndex={-1}
