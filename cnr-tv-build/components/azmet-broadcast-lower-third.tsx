@@ -130,7 +130,7 @@ export default function AzMetBroadcastLowerThird({
     <iframe
       ref={frameRef}
       className="azmet-pure-3d-lower-third-frame"
-      src="/azmet-pure-3d-lower-third?dur=3.3&hold=600&loop=0&logo=%2Fazmet-symbol.webp&scale=0.88&x=62&y=42"
+      src="/broadcast-overlay?mode=lowerthird&bug=0&auto=0&loop=0&duration=2.6&hold=600&logo=%2Fazmet-mark.webp&wordmark=%2Fazmet-wordmark.webp&scale=0.88&x=62&y=42&v=20261228-transparent-lower-third-v3"
       title={`AZMET TV® alt bant · ${overlayData.artist} · ${overlayData.song}`}
       aria-hidden="true"
       tabIndex={-1}
