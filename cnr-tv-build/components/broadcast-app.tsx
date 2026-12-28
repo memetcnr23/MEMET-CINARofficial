@@ -386,7 +386,7 @@ export default function BroadcastApp() {
 
     target.postMessage({
       source: "AZMET_TV",
-      action: "showLowerThird",
+      action: "changeClip",
       data: {
         tag: "YENİ KLİP",
         artist: current.artist || "AZMET TV®",
@@ -396,7 +396,8 @@ export default function BroadcastApp() {
         badgeSub: "ULTRA HD",
         info1: "4K MASTER",
         info2: current.director ? `YÖN. ${current.director}` : (current.publisher || current.label || "CNR MÜZİK YAPIM®")
-      }
+      },
+      options: { duration: 1.7 }
     }, window.location.origin);
   }, [pathname, suppliedOverlayReady, current?.id, current?.title, current?.songTitle, current?.artist, current?.director, current?.publisher, current?.label]);
 
