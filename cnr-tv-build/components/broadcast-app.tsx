@@ -784,7 +784,8 @@ export default function BroadcastApp() {
               // The embedded YouTube surface must never receive taps or keyboard focus.
               // All viewer input is handled by AzMet TV's own player controls.
               iframe.tabIndex = -1;
-              iframe.style.pointerEvents = "none";
+              iframe.style.setProperty("pointer-events", "none", "important");
+              iframe.style.setProperty("touch-action", "none", "important");
               iframe.setAttribute("aria-hidden", "true");
             }
             event.target.mute();
