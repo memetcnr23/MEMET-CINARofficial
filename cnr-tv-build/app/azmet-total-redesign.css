@@ -527,7 +527,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 
 
-/* AZMET TV® LIVE PLAYBACK — keep the actual music video visible under the transparent broadcast layer. */
+/* AZMET TV® — deterministic live video stack.
+   Keep the thumbnail above the cross-origin player until an actual PLAYING event.
+   An iframe load event is not proof that the video has rendered a frame. */
+.live-screen {
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:#020306!important;
+}
+.live-screen .live-video-poster {
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:4!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+  background-color:#020306!important;
+  transition:opacity .28s ease,visibility .28s ease!important;
+}
+.live-screen[data-player-verified="true"] .live-video-poster {
+  opacity:0!important;
+  visibility:hidden!important;
+}
 .live-screen .youtube-video-host,
 .live-screen .youtube-player-mount,
 .live-screen > .cnr-hls-video {
@@ -558,86 +581,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   visibility:visible!important;
   background:#020306!important;
 }
-.live-screen .live-video-poster {
-  z-index:2!important;
-  pointer-events:none!important;
-}
-.live-screen[data-player-verified="true"] .live-video-poster {
-  opacity:0!important;
-  visibility:hidden!important;
-}
-.live-screen .azmet-broadcast-overlay {
-  z-index:12!important;
-  pointer-events:none!important;
-}
-.live-screen .youtube-video-host iframe,
-.live-screen .cnr-hls-video {
-  pointer-events:none!important;
-}
-
-
-/* AZMET TV® — FINAL VIDEO VISIBILITY + TRUE FULLSCREEN FIX.
-   An older, more-specific rule hid YouTube while playerVerified=false.
-   Audio continued in the iframe, but the picture stayed invisible. */
-.live-screen[data-player-source="youtube"] .youtube-video-host,
-.live-screen:not([data-player-verified="true"]) .youtube-video-host {
-  display:block!important;
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:100%!important;
-  min-height:100%!important;
-  z-index:6!important;
-  opacity:1!important;
-  visibility:visible!important;
-  transform:translateZ(0)!important;
-  background:#000!important;
-}
-.live-screen[data-player-source="youtube"] .youtube-video-host iframe,
-.live-screen:not([data-player-verified="true"]) .youtube-video-host iframe,
-.live-screen[data-player-source="youtube"] .youtube-video-host > iframe,
-.live-screen:not([data-player-verified="true"]) .youtube-video-host > iframe {
-  display:block!important;
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:100%!important;
-  min-height:100%!important;
-  opacity:1!important;
-  visibility:visible!important;
-  border:0!important;
-  background:#000!important;
-}
-.live-screen[data-player-source="youtube"] .live-video-poster {
-  display:none!important;
-  opacity:0!important;
-  visibility:hidden!important;
-}
 .live-screen[data-player-source="hls"] > .cnr-hls-video {
-  display:block!important;
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  z-index:6!important;
-  opacity:1!important;
-  visibility:visible!important;
+  z-index:3!important;
   object-fit:contain!important;
-  background:#000!important;
 }
-.live-screen[data-player-source="hls"][data-player-verified="true"] .live-video-poster {
-  display:none!important;
-}
-/* Supplied transparent AZMET TV overlay must sit above the video, never behind it. */
 .live-screen .azmet-broadcast-overlay {
   display:block!important;
   position:absolute!important;
   inset:0!important;
   width:100%!important;
   height:100%!important;
-  z-index:90!important;
+  z-index:12!important;
   margin:0!important;
   padding:0!important;
   border:0!important;
@@ -646,6 +600,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   visibility:visible!important;
   pointer-events:none!important;
 }
+.live-screen .screen-start { z-index:20!important; }
+.live-screen .broadcast-empty-overlay { z-index:24!important; }
 .live-screen:fullscreen {
   position:fixed!important;
   inset:0!important;
@@ -667,6 +623,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   background:#000!important;
 }
 .live-screen:fullscreen .youtube-video-host,
+.live-screen:fullscreen .youtube-player-mount,
 .live-screen:fullscreen > .cnr-hls-video,
 .live-screen:fullscreen .azmet-broadcast-overlay {
   position:absolute!important;
