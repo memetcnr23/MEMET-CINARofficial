@@ -281,7 +281,6 @@ export default function BroadcastApp() {
   const [broadcastOverlayReady, setBroadcastOverlayReady] = useState(false);
   const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
-  const [youtubeEmbedSrc, setYoutubeEmbedSrc] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -329,33 +328,6 @@ export default function BroadcastApp() {
   const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
   const activeArtistSlug = pathname.startsWith("/sanatci/") ? decodeURIComponent(pathname.slice("/sanatci/".length).split("/")[0] || "") : "";
   nowRef.current = syncedNowPlaying;
-
-  // Create the YouTube iframe ourselves so its referrer policy is present
-  // before the first request (setting it in onReady is too late on Android).
-  useEffect(() => {
-    if (pathname !== "/canli-yayin" || !current?.id || currentHlsUrl) {
-      setYoutubeEmbedSrc("");
-      return;
-    }
-    const origin = window.location.origin;
-    const start = Math.max(0, Math.floor(nowRef.current?.current.offsetSeconds ?? 0));
-    const params = new URLSearchParams({
-      autoplay: "1",
-      mute: "1",
-      controls: "0",
-      disablekb: "1",
-      rel: "0",
-      playsinline: "1",
-      fs: "0",
-      iv_load_policy: "3",
-      cc_load_policy: "0",
-      hl: "tr",
-      enablejsapi: "1",
-      origin,
-      start: String(start)
-    });
-    setYoutubeEmbedSrc(`https://www.youtube.com/embed/${encodeURIComponent(current.id)}?${params.toString()}`);
-  }, [pathname, current?.id, currentHlsUrl]);
 
   // Drive the supplied transparent broadcast graphics from the same clip clock as the site player.
   // The channel bug loops independently; song information and stingers follow the live schedule.
@@ -828,9 +800,7 @@ export default function BroadcastApp() {
       pathname !== "/canli-yayin" ||
       HLS_ONLY ||
       currentHlsUrl ||
-      !current?.id ||
-      !youtubeEmbedSrc ||
-      !youtubeEmbedSrc.includes(`/embed/${current.id}?`)
+      !current?.id
     ) return;
 
     let disposed = false;
@@ -844,12 +814,28 @@ export default function BroadcastApp() {
       if (disposed || !window.YT?.Player || playerRef.current) return;
       const currentItem = nowRef.current?.current;
       const mount = document.getElementById("cnr-live-player");
-      if (!currentItem || !(mount instanceof HTMLIFrameElement)) return;
+      if (!currentItem || !(mount instanceof HTMLDivElement)) return;
 
-      // Bind the official API to the same iframe whose src and referrer policy
-      // were set by React before navigation. This avoids replacing a live
-      // player frame with an empty document on mobile browsers.
+      // Let the official YouTube API create its iframe inside a React-owned
+      // container. React must not own the iframe that the API replaces or
+      // mutates; on mobile this prevents a stale/blank iframe document.
       playerRef.current = new window.YT.Player("cnr-live-player", {
+        videoId: currentItem.clip.id,
+        width: "100%",
+        height: "100%",
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          rel: 0,
+          playsinline: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          hl: "tr",
+          enablejsapi: 1,
+          origin: window.location.origin
+        },
         events: {
           onReady: (event) => {
             if (startupTimer !== undefined) window.clearTimeout(startupTimer);
@@ -972,7 +958,7 @@ export default function BroadcastApp() {
       setPlayerReady(false);
       setPlayerPlaying(false);
     };
-  }, [pathname, current?.id, currentHlsUrl, youtubeEmbedSrc]);
+  }, [pathname, current?.id, currentHlsUrl]);
   useEffect(() => {
     if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !playerReady || !playerPlaying) return;
     const player = playerRef.current;
@@ -1306,22 +1292,12 @@ export default function BroadcastApp() {
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
-              {youtubeEmbedSrc ? (
-                <iframe
-                  id="cnr-live-player"
-                  key={current?.id || "azmet-live-player"}
-                  className="youtube-player-mount"
-                  src={youtubeEmbedSrc}
-                  title="AzMet TV video oynatıcısı"
-                  data-video-id={current?.id || ""}
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  loading="eager"
-                />
-              ) : (
-                <div className="youtube-player-loading" aria-hidden="true" />
-              )}
+              <div
+                id="cnr-live-player"
+                className="youtube-player-mount"
+                data-video-id={current?.id || ""}
+                title="AzMet TV video oynatıcısı"
+              />
             </div>}
             <iframe
               ref={broadcastOverlayRef}
