@@ -295,7 +295,6 @@ export default function BroadcastApp() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [lowerKey, setLowerKey] = useState(0);
   const [subtitleEnabled, setSubtitleEnabled] = useState(false);
   const [clock, setClock] = useState(new Date());
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
@@ -358,35 +357,112 @@ export default function BroadcastApp() {
     setYoutubeEmbedSrc(`https://www.youtube.com/embed/${encodeURIComponent(current.id)}?${params.toString()}`);
   }, [pathname, current?.id, currentHlsUrl]);
 
-  // Keep the supplied AZMET TV broadcast graphics synchronized with the
-  // server-controlled playlist. The iframe is transparent and does not alter
-  // the player layout or capture pointer input.
+  // Drive the supplied transparent broadcast graphics from the same clip clock as the site player.
+  // The channel bug loops independently; song information and stingers follow the live schedule.
   useEffect(() => {
     if (pathname !== "/canli-yayin") {
+      const frame = broadcastOverlayRef.current?.contentWindow;
+      if (frame && lowerWindowRef.current) {
+        frame.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
+      }
       overlayClipIdRef.current = "";
+      lowerWindowRef.current = "";
       setBroadcastOverlayReady(false);
       return;
     }
-    if (!broadcastOverlayReady || !current) return;
-    if (overlayClipIdRef.current === current.id) return;
+
+    const item = syncedNowPlaying?.current;
+    if (!broadcastOverlayReady || !item) return;
 
     const overlayWindow = broadcastOverlayRef.current?.contentWindow;
     if (!overlayWindow) return;
 
     const data = {
-      tag: "YENİ KLİP",
-      artist: current.artist || "AZMET TV",
-      song: current.songTitle || current.title || "",
-      info1: `${getProgramName(current.category)} · AZMET TV®`,
-      info2: current.director ? `YÖN. ${current.director}` : (current.publisher || "AZMET TV®")
+      tag: "ŞİMDİ ÇALIYOR",
+      artist: item.clip.artist || "AZMET TV",
+      song: item.clip.songTitle || item.clip.title || "",
+      info1: [item.clip.album, item.clip.releaseYear ? String(item.clip.releaseYear) : ""].filter(Boolean).join(" · ") || getProgramName(item.clip.category),
+      info2: [item.clip.label || item.clip.publisher, item.clip.director ? "YÖN. " + item.clip.director : ""].filter(Boolean).join(" · ") || "AZMET TV®"
     };
-    const action = overlayClipIdRef.current ? "changeClip" : "cycle";
-    overlayWindow.postMessage(
-      { source: "AZMET_TV", action, data, options: { duration: 1.7 } },
-      window.location.origin
+
+    const previousClipId = overlayClipIdRef.current;
+    const isClipChange = Boolean(previousClipId && previousClipId !== item.clip.id);
+
+    if (previousClipId !== item.clip.id) {
+      if (lowerWindowRef.current) {
+        overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
+        lowerWindowRef.current = "";
+      }
+
+      overlayWindow.postMessage({ source: "AZMET_LT", action: "update", data }, window.location.origin);
+
+      if (isClipChange) {
+        overlayWindow.postMessage({
+          source: "AZMET_TV",
+          action: "transition",
+          options: { duration: 2.15 }
+        }, window.location.origin);
+      }
+      overlayClipIdRef.current = item.clip.id;
+    }
+
+    const timers: number[] = [];
+    const now = Date.now();
+    const startsAt = Date.parse(item.startsAt);
+    const endsAt = Date.parse(item.endsAt);
+    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) return;
+
+    // Original supplied overlay timing: 3.3s opening + 4.8s hold + 3.3s reverse close.
+    const openAndHoldMs = 8100;
+    const closeAnimationMs = 3300;
+    const fullCycleMs = openAndHoldMs + closeAnimationMs;
+
+    const scheduleWindow = (marker: string, openAt: number, hideAt: number, delayMs = 0) => {
+      const revealAt = openAt + delayMs;
+      if (hideAt <= now || revealAt >= hideAt) return;
+
+      const reveal = () => {
+        if (Date.now() >= hideAt) return;
+        if (lowerWindowRef.current !== marker) {
+          overlayWindow.postMessage({ source: "AZMET_LT", action: "show", data }, window.location.origin);
+          lowerWindowRef.current = marker;
+        }
+      };
+      const hide = () => {
+        if (lowerWindowRef.current === marker) {
+          overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
+          lowerWindowRef.current = "";
+        }
+      };
+
+      if (revealAt <= now) reveal();
+      else timers.push(window.setTimeout(reveal, revealAt - now));
+      timers.push(window.setTimeout(hide, Math.max(0, hideAt - now)));
+    };
+
+    scheduleWindow(
+      "start:" + item.clip.id,
+      startsAt,
+      startsAt + openAndHoldMs,
+      isClipChange ? 2150 : 0
     );
-    overlayClipIdRef.current = current.id;
-  }, [pathname, current?.id, broadcastOverlayReady]);
+
+    scheduleWindow(
+      "end:" + item.clip.id,
+      endsAt - fullCycleMs,
+      endsAt - closeAnimationMs
+    );
+
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, [
+    pathname,
+    syncedNowPlaying?.current.clip.id,
+    syncedNowPlaying?.current.startsAt,
+    syncedNowPlaying?.current.endsAt,
+    broadcastOverlayReady
+  ]);
 
   useEffect(() => {
     lowerWindowRef.current = "";
@@ -961,39 +1037,7 @@ export default function BroadcastApp() {
     return () => document.removeEventListener("fullscreenchange", onFullscreen);
   }, []);
 
-  useEffect(() => {
-    const item = syncedNowPlaying?.current;
-    if (!item) {
-      lowerWindowRef.current = "";
-      return;
-    }
 
-    const duration = Math.max(1, (Date.parse(item.endsAt) - Date.parse(item.startsAt)) / 1000);
-    // Keep the host schedule identical to the supplied HTML: 3.3s open + 4.8s hold + 3.3s reverse close.
-    const cycleSeconds = 11.4;
-
-    const tick = () => {
-      const elapsed = (Date.now() - Date.parse(item.startsAt)) / 1000;
-      const marker = elapsed >= 0 && elapsed < cycleSeconds
-        ? "start:" + item.clip.id
-        : elapsed >= duration - cycleSeconds && elapsed <= duration + 0.5
-          ? "end:" + item.clip.id
-          : "";
-
-      if (marker && marker !== lowerWindowRef.current) {
-        lowerWindowRef.current = marker;
-        setLowerKey((value) => value + 1);
-      } else if (!marker && elapsed > cycleSeconds && elapsed < duration - cycleSeconds) {
-        lowerWindowRef.current = "";
-      } else if (elapsed > duration + 1) {
-        lowerWindowRef.current = "";
-      }
-    };
-
-    tick();
-    const timer = window.setInterval(tick, 100);
-    return () => window.clearInterval(timer);
-  }, [syncedNowPlaying?.current.clip.id, syncedNowPlaying?.current.startsAt, syncedNowPlaying?.current.endsAt]);
 
   const filteredClips = useMemo(() => clips.filter((clip) => {
     const categoryMatches = selectedCategory === "Tümü" || selectedCategory === "Top 20" || clip.category === selectedCategory;
