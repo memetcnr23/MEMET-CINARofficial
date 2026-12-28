@@ -1143,7 +1143,12 @@ export default function BroadcastApp() {
               <div className="azmet-tv-native-ticker">
                 <strong className="azmet-tv-native-ticker__clock">{clock.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false })}</strong>
                 <div className="azmet-tv-native-ticker__track">
+                  <div className="azmet-tv-native-ticker__group">
                   <span>AzMet TV®</span><i>•</i><span>En Yeni Türkçe Klipler</span><i>•</i><span>Hit Şarkılar</span><i>•</i><span>Özel Programlar</span><i>•</i><span>7/24 Müzik</span>
+                </div>
+                  <div className="azmet-tv-native-ticker__group" aria-hidden="true">
+                    <span>AzMet TV®</span><i>•</i><span>En Yeni Türkçe Klipler</span><i>•</i><span>Hit Şarkılar</span><i>•</i><span>Özel Programlar</span><i>•</i><span>7/24 Müzik</span>
+                  </div>
                 </div>
                 <span className="azmet-tv-native-ticker__live"><i /> CANLI YAYIN</span>
               </div>
