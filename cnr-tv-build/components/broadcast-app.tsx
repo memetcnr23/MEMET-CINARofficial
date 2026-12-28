@@ -297,6 +297,8 @@ export default function BroadcastApp() {
     : "/";
   const router = useRouter();
   const youtubePlayerRef = useRef<YTPlayer | null>(null);
+  const suppliedOverlayRef = useRef<HTMLIFrameElement | null>(null);
+  const [suppliedOverlayReady, setSuppliedOverlayReady] = useState(false);
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
   const nowRef = useRef<NowPlaying | null>(null);
@@ -371,6 +373,32 @@ export default function BroadcastApp() {
     setPlayerPlaying(false);
     setPlayerReady(false);
   }, [current?.id, current?.title, current?.artist]);
+
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || !suppliedOverlayReady) return;
+    const target = suppliedOverlayRef.current?.contentWindow;
+    if (!target) return;
+
+    if (!current) {
+      target.postMessage({ source: "AZMET_TV", action: "hideLowerThird" }, window.location.origin);
+      return;
+    }
+
+    target.postMessage({
+      source: "AZMET_TV",
+      action: "showLowerThird",
+      data: {
+        tag: "YENİ KLİP",
+        artist: current.artist || "AZMET TV®",
+        song: current.songTitle || current.title || "Müzik Yayını",
+        brand: "AZMET TV®",
+        badge: "4K",
+        badgeSub: "ULTRA HD",
+        info1: "4K MASTER",
+        info2: current.director ? `YÖN. ${current.director}` : (current.publisher || current.label || "CNR MÜZİK YAPIM®")
+      }
+    }, window.location.origin);
+  }, [pathname, suppliedOverlayReady, current?.id, current?.title, current?.songTitle, current?.artist, current?.director, current?.publisher, current?.label]);
 
   useEffect(() => {
     try {
@@ -1095,7 +1123,6 @@ export default function BroadcastApp() {
       <section className="live-broadcast-layout">
         <div className="live-primary">
           <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
-            <div className="screen-top"><span className="live-dot"><i /> CANLI</span><span className="screen-quality">AZMET TV · HD</span></div>
             {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
               setPlayerError("");
               setPlayerPlaying(true);
@@ -1116,49 +1143,16 @@ export default function BroadcastApp() {
                 title="AzMet TV video oynatıcısı"
               />
             </div>}
-            {current && <div className="azmet-tv-native-overlay" aria-label="AzMet TV yayın grafikleri">
-              <div className="azmet-tv-native-logo">
-                <Image src="/azmet-wordmark.webp" alt="AzMet TV®" width={520} height={150} unoptimized priority />
-              </div>
-              <div className="azmet-tv-native-program-bug">
-                <span className="azmet-tv-native-program-bug__play">▶</span>
-                <span className="azmet-tv-native-program-bug__label">MÜZİK KLİP</span>
-                <span className="azmet-tv-native-equalizer" aria-hidden="true">
-                  {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
-                </span>
-                <b>HD</b>
-              </div>
-              <div className="azmet-tv-native-lower-third" key={current.id}>
-                <div className="azmet-tv-native-lower-third__mark">
-                  <Image src="/azmet-mark.webp" alt="" width={108} height={108} unoptimized />
-                </div>
-                <div className="azmet-tv-native-lower-third__copy">
-                  <span><i /> YENİ KLİP · AZMET TV®</span>
-                  <strong>{current.artist || "AZMET TV"}</strong>
-                  <b>{current.songTitle || current.title}</b>
-                  <small>{[current.publisher || current.label, current.album, current.releaseYear].filter(Boolean).join(" · ") || getProgramName(current.category)}</small>
-                </div>
-                <div className="azmet-tv-native-waveform" aria-hidden="true">
-                  {Array.from({ length: 19 }, (_, i) => <i key={i} />)}
-                </div>
-                <div className="azmet-tv-native-lower-third__quality">
-                  <strong>4K</strong>
-                  <span>ULTRA HD</span>
-                </div>
-              </div>
-              <div className="azmet-tv-native-ticker">
-                <strong className="azmet-tv-native-ticker__clock">{clock.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false })}</strong>
-                <div className="azmet-tv-native-ticker__track">
-                  <div className="azmet-tv-native-ticker__group">
-                  <span>AzMet TV®</span><i>•</i><span>En Yeni Türkçe Klipler</span><i>•</i><span>Hit Şarkılar</span><i>•</i><span>Özel Programlar</span><i>•</i><span>7/24 Müzik</span>
-                </div>
-                  <div className="azmet-tv-native-ticker__group" aria-hidden="true">
-                    <span>AzMet TV®</span><i>•</i><span>En Yeni Türkçe Klipler</span><i>•</i><span>Hit Şarkılar</span><i>•</i><span>Özel Programlar</span><i>•</i><span>7/24 Müzik</span>
-                  </div>
-                </div>
-                <span className="azmet-tv-native-ticker__live"><i /> CANLI YAYIN</span>
-              </div>
-            </div>}
+            <iframe
+              ref={suppliedOverlayRef}
+              className="azmet-supplied-broadcast-overlay"
+              src="/broadcast-overlay?mode=channel&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
+              title="AzMet TV® orijinal animasyonlu şeffaf yayın grafikleri"
+              aria-hidden="true"
+              tabIndex={-1}
+              sandbox="allow-scripts allow-same-origin"
+              onLoad={() => setSuppliedOverlayReady(true)}
+            />
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
