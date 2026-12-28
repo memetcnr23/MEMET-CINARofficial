@@ -1482,6 +1482,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   height:100%!important;
   z-index:8!important;
 }
+/* The supplied frame is a transparent top-most graphics layer only.
+   All touch input is kept away from the embedded YouTube surface. */
+.live-screen .azmet-supplied-broadcast-overlay {
+  position:absolute!important;
+  z-index:20!important;
+  pointer-events:none!important;
+  touch-action:none!important;
+}
+.live-screen[data-player-source="youtube"] .youtube-video-host,
+.live-screen[data-player-source="youtube"] .youtube-video-host iframe,
+.live-screen[data-player-source="youtube"] .youtube-player-mount,
+.live-screen[data-player-source="youtube"] .youtube-player-mount iframe {
+  pointer-events:none!important;
+  touch-action:none!important;
+}
+
 .live-screen .azmet-supplied-broadcast-overlay {
   position:absolute!important;
   inset:0!important;
