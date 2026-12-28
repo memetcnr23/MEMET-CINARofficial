@@ -23,7 +23,7 @@ export default function BroadcastAdmin(){
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
-  try{const response=await fetch("/api/admin/broadcast",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Yönetim verisi alınamadı.");setData(body.data);setSystem(body.system);setAuthenticated(true);}
+  try{const response=await fetch("/api/admin/broadcast",{cache:"no-store"});const body=await response.json();if(body.system)setSystem(body.system);if(!response.ok){setData(null);throw new Error(body.error||"Yönetim verisi alınamadı.");}setData(body.data);setSystem(body.system);setAuthenticated(true);}
   catch(e){setError(e instanceof Error?e.message:"Sunucuya erişilemedi.");}
   finally{setLoading(false);}
  },[]);
@@ -36,6 +36,12 @@ export default function BroadcastAdmin(){
  const fmtBytes=(v:number)=>v?(v/1073741824>=1?(v/1073741824).toFixed(2)+" GB":(v/1048576).toFixed(1)+" MB"):"—";
  const fmtDate=(v?:string)=>v?new Date(v).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",dateStyle:"short",timeStyle:"short"}):"Henüz yok";
  const online=system?.worker==="online";
+ const missingConfig = [
+  ...(system && system.database!=="connected" ? ["SUPABASE_SERVICE_ROLE_KEY veya SUPABASE_SECRET_KEY"] : []),
+  ...(system && !system.workerConfigured ? ["AZMET_BROADCAST_WORKER_TOKEN"] : []),
+  ...(system && !system.storageConfigured ? ["BLOB_READ_WRITE_TOKEN"] : []),
+  ...(system && !system.aiConfigured ? ["AZMET_AI_API_KEY","AZMET_AI_MODEL"] : [])
+ ];
 
  if(checking)return <main className="az-admin-loading">Yayın merkezi kontrol ediliyor…</main>;
  if(!authenticated)return <main className="az-admin-login"><section className="az-login-card"><div className="az-login-mark"><Tv2 size={30}/></div><small>AZMET TV® · PRIVATE CONTROL</small><h1>Yayın yönetim merkezi</h1><p>Yayın, kayıt ve arşiv kontrolleri için yönetici girişi.</p><form onSubmit={login}><label>Yönetici şifresi</label><div className="az-password"><KeyRound size={18}/><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Şifreni gir" autoComplete="current-password" required/></div><button disabled={loading}>{loading?"Kontrol ediliyor…":"GÜVENLİ GİRİŞ"}</button></form>{error&&<div className="az-error"><CircleAlert size={16}/>{error}</div>}<Link href="/">← Siteye dön</Link></section></main>;
@@ -52,7 +58,7 @@ export default function BroadcastAdmin(){
     <Metric icon={<Server/>} label="Veritabanı" value={system?.database==="connected"?"BAĞLI":"KAPALI"} detail="Supabase sunucu erişimi" good={system?.database==="connected"}/>
     <Metric icon={<Radio/>} label="Yayın motoru" value={online?"ÇALIŞIYOR":"BAĞLI DEĞİL"} detail={fmtDate(system?.lastHeartbeat||undefined)} good={!!online}/>
     <Metric icon={<Video/>} label="Kayıt motoru" value={system?.recorder==="recording"?"KAYITTA":"ÇALIŞMIYOR"} detail="Sunucu taraflı video yakalama" good={system?.recorder==="recording"}/>
-    <Metric icon={<Film/>} label="Aktif medya" value={String(data?.assets.filter(x=>x.is_active).length||0)} detail="Lisansı uygun varlıklar" good={!!data?.assets.length}/>
+    <Metric icon={<Film/>} label="Aktif medya" value={data?String(data.assets.filter(x=>x.is_active).length):"—"} detail={data?"Lisansı uygun varlıklar":"Veritabanı verisi alınamadı"} good={!!data?.assets.length}/>
    </div><div className="az-section-grid">
     <section className="az-panel"><div className="az-panel-head"><div><small>ALTYAPI DURUMU</small><h2>Bağlantılar</h2></div><SettingsIcon/></div>
      <Status label="Supabase yönetim anahtarı" value={system?.database==="connected"?"Hazır":"Yapılandırılmalı"} ok={system?.database==="connected"}/>
@@ -61,10 +67,10 @@ export default function BroadcastAdmin(){
      <Status label="Yapay zekâ servisi" value={system?.aiConfigured?"API yapılandırılmış":"API anahtarı/model eksik"} ok={!!system?.aiConfigured}/>
     </section>
     <section className="az-panel"><div className="az-panel-head"><div><small>OPERASYON ÖZETİ</small><h2>Yayın ve arşiv</h2></div><Activity/></div>
-     <Stat label="Medya varlıkları" value={data?.assets.length||0}/><Stat label="Haftalık yayın kuralı" value={data?.schedule.length||0}/><Stat label="Program kaydı" value={data?.programs.length||0}/><Stat label="Tamamlanan kayıt" value={data?.recordings.filter(x=>x.status==="completed").length||0}/><Stat label="Saatlik kesit" value={data?.segments.length||0}/>
+     <Stat label="Medya varlıkları" value={data?data.assets.length:"—"}/><Stat label="Haftalık yayın kuralı" value={data?data.schedule.length:"—"}/><Stat label="Program kaydı" value={data?data.programs.length:"—"}/><Stat label="Tamamlanan kayıt" value={data?data.recordings.filter(x=>x.status==="completed").length:"—"}/><Stat label="Saatlik kesit" value={data?data.segments.length:"—"}/>
      <Link className="az-panel-link" href="/yayin-arsivi">Yayın arşivini aç →</Link>
     </section></div>
-    <section className="az-panel az-warning"><h2><CircleAlert/> Henüz bağlanması gereken servisler</h2><p>Bu panel gerçek sunucu durumunu gösterir. Yayın worker'ı, kayıt motoru, Blob depolama ve AI anahtarları yapılandırılmadan bunlar çalışıyor olarak gösterilmez.</p><div className="az-config-chips"><code>SUPABASE_SERVICE_ROLE_KEY</code><code>AZMET_BROADCAST_WORKER_TOKEN</code><code>BLOB_READ_WRITE_TOKEN</code><code>AZMET_AI_API_KEY</code><code>AZMET_AI_MODEL</code></div></section>
+    {(missingConfig.length>0 || (system?.workerConfigured && !online)) && <section className="az-panel az-warning"><h2><CircleAlert/> {missingConfig.length>0?"Yapılandırılması gereken servisler":"Yayın worker'ı bekleniyor"}</h2><p>Bu liste Vercel ortamında gerçekten eksik olan ayarları gösterir. Gizli anahtarları yalnızca Vercel sunucu ortamına ekle; GitHub'a veya tarayıcıya koyma.</p>{missingConfig.length>0&&<div className="az-config-chips">{missingConfig.map(item=><code key={item}>{item}</code>)}</div>}{system?.workerConfigured&&!online&&<p className="az-muted">Worker kimlik anahtarı tanımlı, ancak sürekli çalışan Linux/Docker worker henüz çevrimiçi değil veya son 90 saniyede heartbeat göndermedi.</p>}</section>}
    </>}
    {tab==="assets"&&<div className="az-content-grid"><section className="az-panel"><div className="az-panel-head"><div><small>YENİ MEDYA EKLE</small><h2>İçerik kaydı</h2></div><Plus/></div><form className="az-form" onSubmit={e=>action(e,{action:"asset.create",title:assetTitle,artist:assetArtist,playback_url:assetUrl,asset_type:assetType,license_status:assetLicense,duration_seconds:Number(assetDuration)})}>
     <label>Başlık<input value={assetTitle} onChange={e=>setAssetTitle(e.target.value)} required/></label><label>Sanatçı / yayın sahibi<input value={assetArtist} onChange={e=>setAssetArtist(e.target.value)}/></label><label>HTTPS medya adresi<input type="url" value={assetUrl} onChange={e=>setAssetUrl(e.target.value)} required placeholder="https://.../video.mp4"/></label>
@@ -86,6 +92,6 @@ export default function BroadcastAdmin(){
 
 function Metric({icon,label,value,detail,good}:{icon:React.ReactNode;label:string;value:string;detail:string;good:boolean}){return <article className="az-metric"><div className="az-metric-icon">{icon}</div><small>{label}</small><b className={good?"good":""}>{value}</b><span>{detail}</span></article>}
 function Status({label,value,ok}:{label:string;value:string;ok:boolean}){return <div className="az-status-line"><span>{label}</span><b className={ok?"good":""}><i className={ok?"online":""}/>{value}</b></div>}
-function Stat({label,value}:{label:string;value:number}){return <div className="az-summary-row"><span>{label}</span><b>{value}</b></div>}
+function Stat({label,value}:{label:string;value:number|string}){return <div className="az-summary-row"><span>{label}</span><b>{value}</b></div>}
 function Empty({children}:{children:React.ReactNode}){return <div className="az-empty">{children}</div>}
 function SettingsIcon(){return <ShieldCheck size={19}/>}
