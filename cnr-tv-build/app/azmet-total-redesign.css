@@ -1286,20 +1286,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .live-screen .azmet-tv-native-ticker__track {
   flex:1 1 auto!important;
   min-width:0!important;
+  height:100%!important;
   display:flex!important;
   align-items:center!important;
-  justify-content:space-around!important;
-  gap:clamp(5px,.9vw,13px)!important;
-  white-space:nowrap!important;
+  justify-content:flex-start!important;
   overflow:hidden!important;
+  white-space:nowrap!important;
   color:#16171a!important;
   font-size:clamp(6px,.75vw,10px)!important;
   font-weight:950!important;
   font-style:italic!important;
   letter-spacing:.015em!important;
-  animation:azmetTickerBreath 7s ease-in-out infinite!important;
 }
-.live-screen .azmet-tv-native-ticker__track i {
+.live-screen .azmet-tv-native-ticker__group {
+  flex:0 0 auto!important;
+  width:max-content!important;
+  height:100%!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:clamp(5px,.9vw,13px)!important;
+  padding-right:clamp(16px,2.4vw,32px)!important;
+  white-space:nowrap!important;
+  animation:azmetTickerScroll 25s linear infinite!important;
+}
+.live-screen .azmet-tv-native-ticker__group span,
+.live-screen .azmet-tv-native-ticker__group i {
+  flex:0 0 auto!important;
+}
+.live-screen .azmet-tv-native-ticker__group i {
   color:#b40a20!important;
   font-style:normal!important;
   font-size:1.25em!important;
@@ -1358,9 +1372,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   0%,100% { opacity:1; box-shadow:0 0 5px #ff322f; }
   50% { opacity:.42; box-shadow:0 0 13px #ff322f; }
 }
-@keyframes azmetTickerBreath {
-  0%,100% { opacity:1; }
-  50% { opacity:.88; }
+@keyframes azmetTickerScroll {
+  from { transform:translateX(0); }
+  to { transform:translateX(-50%); }
 }
 @media(max-width:760px) {
   .live-screen > .screen-top { display:none!important; }
@@ -1407,9 +1421,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .live-screen .azmet-tv-native-lower-third__quality span { font-size:4px!important; padding:1px 2px!important; }
   .live-screen .azmet-tv-native-ticker { height:20px!important; gap:3px!important; padding:0 5px!important; }
   .live-screen .azmet-tv-native-ticker__clock { min-width:35px!important; font-size:8px!important; padding:0 3px!important; }
-  .live-screen .azmet-tv-native-ticker__track { justify-content:flex-start!important; gap:5px!important; font-size:5.5px!important; }
-  .live-screen .azmet-tv-native-ticker__track span:nth-of-type(n+4),
-  .live-screen .azmet-tv-native-ticker__track i:nth-of-type(n+4) { display:none!important; }
+  .live-screen .azmet-tv-native-ticker__track { justify-content:flex-start!important; font-size:5.5px!important; }
+  .live-screen .azmet-tv-native-ticker__group { gap:5px!important; padding-right:15px!important; animation-duration:19s!important; }
+  .live-screen .azmet-tv-native-ticker__group span:nth-of-type(n+4),
+  .live-screen .azmet-tv-native-ticker__group i:nth-of-type(n+3) { display:none!important; }
   .live-screen .azmet-tv-native-ticker__live { gap:3px!important; padding:0 5px!important; font-size:5.5px!important; }
   .live-screen .azmet-tv-native-ticker__live i { width:4px!important; height:4px!important; }
 }
