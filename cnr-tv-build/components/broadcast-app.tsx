@@ -1264,7 +1264,6 @@ export default function BroadcastApp() {
                   id="cnr-live-player"
                   key={current?.id || "azmet-live-player"}
                   className="youtube-player-mount"
-                  type="text/html"
                   src={youtubeEmbedSrc}
                   title="AzMet TV video oynatıcısı"
                   data-video-id={current?.id || ""}
