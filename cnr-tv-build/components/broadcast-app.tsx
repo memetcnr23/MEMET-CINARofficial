@@ -297,14 +297,9 @@ export default function BroadcastApp() {
     : "/";
   const router = useRouter();
   const youtubePlayerRef = useRef<YTPlayer | null>(null);
-  const broadcastOverlayRef = useRef<HTMLIFrameElement | null>(null);
-  const overlayClipIdRef = useRef("");
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
   const nowRef = useRef<NowPlaying | null>(null);
-  const lowerWindowRef = useRef("");
-  const transitionTimerRef = useRef<number | null>(null);
-  const [videoTransitioning, setVideoTransitioning] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [directorySearch, setDirectorySearch] = useState("");
@@ -320,7 +315,6 @@ export default function BroadcastApp() {
   const [muted, setMuted] = useState(true);
   const [playerPlaying, setPlayerPlaying] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
-  const [broadcastOverlayReady, setBroadcastOverlayReady] = useState(false);
   const [playerVerified, setPlayerVerified] = useState(false);
   const [playerError, setPlayerError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -370,120 +364,8 @@ export default function BroadcastApp() {
   const current = syncedNowPlaying?.current.clip;
   const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
   const activeArtistSlug = pathname.startsWith("/sanatci/") ? decodeURIComponent(pathname.slice("/sanatci/".length).split("/")[0] || "") : "";
-  nowRef.current = syncedNowPlaying;
-
-  // Drive the supplied transparent broadcast graphics from the same clip clock as the site player.
-  // The channel bug loops independently; song information and stingers follow the live schedule.
-  useEffect(() => {
-    if (pathname !== "/canli-yayin") {
-      const frame = broadcastOverlayRef.current?.contentWindow;
-      if (frame && lowerWindowRef.current) {
-        frame.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
-      }
-      overlayClipIdRef.current = "";
-      lowerWindowRef.current = "";
-      setBroadcastOverlayReady(false);
-      return;
-    }
-
-    const item = syncedNowPlaying?.current;
-    if (!broadcastOverlayReady || !item) return;
-
-    const overlayWindow = broadcastOverlayRef.current?.contentWindow;
-    if (!overlayWindow) return;
-
-    const data = {
-      tag: "ŞİMDİ ÇALIYOR",
-      artist: item.clip.artist || "AZMET TV",
-      song: item.clip.songTitle || item.clip.title || "",
-      info1: [item.clip.album, item.clip.releaseYear ? String(item.clip.releaseYear) : ""].filter(Boolean).join(" · ") || getProgramName(item.clip.category),
-      info2: [item.clip.label || item.clip.publisher, item.clip.director ? "YÖN. " + item.clip.director : ""].filter(Boolean).join(" · ") || "AZMET TV®"
-    };
-
-    const previousClipId = overlayClipIdRef.current;
-    const isClipChange = Boolean(previousClipId && previousClipId !== item.clip.id);
-
-    if (previousClipId !== item.clip.id) {
-      // The iframe starts in bug-only mode, so its sample/demo lower third never flashes.
-      // Stop any currently open lower third before publishing the next song metadata.
-      overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
-      lowerWindowRef.current = "";
-      overlayWindow.postMessage({ source: "AZMET_LT", action: "update", data }, window.location.origin);
-
-      if (isClipChange) {
-        overlayWindow.postMessage({
-          source: "AZMET_TV",
-          action: "transition",
-          options: { duration: 2.15 }
-        }, window.location.origin);
-      }
-      overlayClipIdRef.current = item.clip.id;
-    }
-
-    const timers: number[] = [];
-    const now = Date.now();
-    const startsAt = Date.parse(item.startsAt);
-    const endsAt = Date.parse(item.endsAt);
-    if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) return;
-
-    // Original supplied overlay timing: 3.3s opening + 4.8s hold + 3.3s reverse close.
-    const openAndHoldMs = 8100;
-    const closeAnimationMs = 3300;
-    const fullCycleMs = openAndHoldMs + closeAnimationMs;
-
-    const scheduleWindow = (marker: string, openAt: number, hideAt: number, delayMs = 0) => {
-      const revealAt = openAt + delayMs;
-      const effectiveHideAt = hideAt + delayMs;
-      // Do not start a 3.3s opening animation when the scheduled window is nearly over.
-      if (effectiveHideAt - now <= closeAnimationMs || revealAt >= effectiveHideAt) return;
-
-      const reveal = () => {
-        if (Date.now() >= effectiveHideAt) return;
-        if (lowerWindowRef.current !== marker) {
-          // Switch from logo-only to channel mode only when a real scheduled song is shown.
-          overlayWindow.postMessage({ source: "AZMET_TV", action: "mode", mode: "channel" }, window.location.origin);
-          overlayWindow.postMessage({ source: "AZMET_LT", action: "show", data }, window.location.origin);
-          lowerWindowRef.current = marker;
-        }
-      };
-      const hide = () => {
-        if (lowerWindowRef.current === marker) {
-          overlayWindow.postMessage({ source: "AZMET_LT", action: "hide" }, window.location.origin);
-          lowerWindowRef.current = "";
-        }
-      };
-
-      if (revealAt <= now) reveal();
-      else timers.push(window.setTimeout(reveal, revealAt - now));
-      timers.push(window.setTimeout(hide, Math.max(0, effectiveHideAt - now)));
-    };
-
-    scheduleWindow(
-      "start:" + item.clip.id,
-      startsAt,
-      startsAt + openAndHoldMs,
-      isClipChange ? 2150 : 0
-    );
-
-    scheduleWindow(
-      "end:" + item.clip.id,
-      endsAt - fullCycleMs,
-      endsAt - closeAnimationMs
-    );
-
-    return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
-    };
-  }, [
-    pathname,
-    syncedNowPlaying?.current.clip.id,
-    syncedNowPlaying?.current.startsAt,
-    syncedNowPlaying?.current.endsAt,
-    broadcastOverlayReady
-  ]);
 
   useEffect(() => {
-    lowerWindowRef.current = "";
     setPlayerError("");
     setPlayerVerified(false);
     setPlayerPlaying(false);
@@ -972,16 +854,6 @@ export default function BroadcastApp() {
   }, [pathname, current?.id, currentHlsUrl, playerReady, playerVerified]);
 
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || !current?.id) return;
-    setVideoTransitioning(true);
-    if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-    transitionTimerRef.current = window.setTimeout(() => setVideoTransitioning(false), 420);
-    return () => {
-      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
-    };
-  }, [pathname, current?.id]);
-
-  useEffect(() => {
     const onFullscreen = () => setFullScreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => document.removeEventListener("fullscreenchange", onFullscreen);
@@ -1247,17 +1119,6 @@ export default function BroadcastApp() {
                 title="AzMet TV video oynatıcısı"
               />
             </div>}
-            <iframe
-              ref={broadcastOverlayRef}
-              className="azmet-broadcast-overlay"
-              src="/broadcast-overlay?mode=bug&bug=1&bugLoop=1&bugHold=4.8&bugFoldDur=1.45&duration=3.3&hold=4.8&stingerDuration=2.15&loop=0&stingerOnChange=0&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp&v=20261228-azmet-transparent-v2"
-              title="AZMET TV şeffaf kanal logosu ve dinamik alt bandı"
-              style={{ background: "transparent", border: 0 }}
-              aria-hidden="true"
-              tabIndex={-1}
-              onLoad={() => setBroadcastOverlayReady(true)}
-            />
-            <div className={"cnr-video-transition " + (videoTransitioning ? "is-active" : "")} aria-hidden="true" />
             {(!current || Boolean(playerError)) && <div className="broadcast-empty-overlay" role="status" aria-live="polite">
               <Radio size={28} />
               <b>{playerError ? "GÖRÜNTÜ AKIŞI BAŞLATILAMADI" : "AZMET TV · YAYIN"}</b>
