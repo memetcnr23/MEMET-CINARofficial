@@ -1465,39 +1465,79 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 
 
-/* UPLOADED ORIGINAL AZMET TV OVERLAY — viewport follows the live video frame. */
+/* AZMET TV® — transparent overlay without Android iframe compositing traps.
+   Never isolate, clip, mask or transform the YouTube surface: that combination
+   previously produced the grey/white video layer on Android WebView. */
 .live-screen {
   position:relative!important;
-  isolation:isolate!important;
-  overflow:hidden!important;
+  isolation:auto!important;
+  overflow:visible!important;
+  contain:none!important;
+  transform:none!important;
+  -webkit-transform:none!important;
+  clip-path:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
   background:#000!important;
 }
 .live-screen .youtube-video-host,
 .live-screen .youtube-player-mount,
+.live-screen .youtube-video-host iframe,
+.live-screen .youtube-player-mount iframe,
 .live-screen > .cnr-hls-video,
 .live-screen > video {
   position:absolute!important;
   inset:0!important;
   width:100%!important;
   height:100%!important;
-  z-index:8!important;
+  isolation:auto!important;
+  contain:none!important;
+  transform:none!important;
+  -webkit-transform:none!important;
+  filter:none!important;
+  clip-path:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
 }
-/* The supplied frame is a transparent top-most graphics layer only.
-   All touch input is kept away from the embedded YouTube surface. */
+.live-screen .youtube-video-host,
+.live-screen .youtube-player-mount,
+.live-screen .youtube-video-host iframe,
+.live-screen .youtube-player-mount iframe {
+  pointer-events:none!important;
+  touch-action:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+.live-screen .youtube-video-host,
+.live-screen .youtube-player-mount,
+.live-screen > .cnr-hls-video,
+.live-screen > video { z-index:8!important; }
 .live-screen .azmet-supplied-broadcast-overlay {
   position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
   z-index:20!important;
+  opacity:1!important;
+  visibility:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  background-color:rgba(0,0,0,0)!important;
   pointer-events:none!important;
   touch-action:none!important;
+  transform:none!important;
+  filter:none!important;
 }
-.live-screen[data-player-source="youtube"] .youtube-video-host,
-.live-screen[data-player-source="youtube"] .youtube-video-host iframe,
-.live-screen[data-player-source="youtube"] .youtube-player-mount,
-.live-screen[data-player-source="youtube"] .youtube-player-mount iframe {
-  pointer-events:none!important;
-  touch-action:none!important;
+@media(max-width:760px) {
+  .live-screen { border-radius:0!important; }
 }
-
 .live-screen .azmet-supplied-broadcast-overlay {
   position:absolute!important;
   inset:0!important;
