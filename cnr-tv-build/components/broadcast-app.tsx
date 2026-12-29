@@ -417,7 +417,7 @@ export default function BroadcastApp() {
     shadow.replaceChildren();
 
     const mountOverlay = async () => {
-      const url = "/broadcast-overlay?mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp";
+      const url = "/broadcast-overlay?mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&hold=4.8&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp";
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error("AzMet TV yayın grafikleri yüklenemedi.");
       const source = await response.text();
@@ -522,7 +522,7 @@ export default function BroadcastApp() {
 
     // A viewer joining in the middle of a song does not replay the intro banner.
     // The metadata is still updated so the end-of-clip banner is correct.
-    if (offset > 10) {
+    if (offset > 3) {
       window.postMessage({ source: "AZMET_LT", action: "update", data }, window.location.origin);
       return;
     }
@@ -1038,18 +1038,29 @@ export default function BroadcastApp() {
               }
             } else if (states && event.data === states.ENDED) {
               setPlayerPlaying(false);
-              setPlayerVerified(false);
-              const iframe = event.target.getIframe?.();
-              iframe?.style.setProperty("visibility", "hidden", "important");
+              const endedScheduleKey = loadedYoutubeClipRef.current;
+              window.setTimeout(() => {
+                const active = nowRef.current?.current;
+                const activeKey = active ? `${active.clip.id}:${active.startsAt}` : "";
+                if (disposed || !endedScheduleKey || loadedYoutubeClipRef.current !== endedScheduleKey || activeKey !== endedScheduleKey) return;
+                if (event.target.getPlayerState() === states.ENDED) {
+                  setPlayerVerified(false);
+                  const iframe = event.target.getIframe?.();
+                  iframe?.style.setProperty("visibility", "hidden", "important");
+                }
+              }, 120);
             } else if (states && (event.data === states.PAUSED || event.data === states.CUED)) {
               setPlayerPlaying(false);
             }
           },
           onError: (event) => {
             if (disposed) return;
-            // Do not let an unavailable/blocked clip replace the whole page with
-            // YouTube's error/end screen. Keep the channel shell alive until the
-            // next absolute schedule boundary loads the next clip.
+            const active = nowRef.current?.current;
+            const activeKey = active ? `${active.clip.id}:${active.startsAt}` : "";
+            if (loadedYoutubeClipRef.current && activeKey && loadedYoutubeClipRef.current !== activeKey) return;
+            // Keep the app and live schedule alive if a single YouTube clip fails.
+            // The persistent player remains available for the next scheduled item.
+            setPlayerReady(true);
             setPlayerPlaying(false);
             setPlayerVerified(false);
             const iframe = event.target.getIframe?.();
