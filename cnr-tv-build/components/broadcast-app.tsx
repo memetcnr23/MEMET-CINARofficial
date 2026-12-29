@@ -241,6 +241,23 @@ function durationText(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds || 0));
   return Math.floor(safe / 60) + ":" + String(safe % 60).padStart(2, "0");
 }
+function lowerThirdDataForClip(clip: Clip) {
+  const rawArtist = clip.artist?.trim() || "";
+  const artistMissing = !rawArtist || /^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|-)$/i.test(rawArtist);
+  const titleParts = clip.title.split(/\s+[–—-]\s+/).map((part) => part.trim()).filter(Boolean);
+  const artist = artistMissing ? (titleParts.length > 1 ? titleParts[0] : "AZMET TV®") : rawArtist;
+  const song = clip.songTitle?.trim() || (titleParts.length > 1 ? titleParts.slice(1).join(" — ") : clip.title) || "Müzik Yayını";
+  return {
+    tag: "YENİ KLİP",
+    artist,
+    song,
+    brand: "AZMET TV®",
+    badge: "4K",
+    badgeSub: "ULTRA HD",
+    info1: "4K MASTER",
+    info2: clip.director ? `YÖN. ${clip.director}` : (clip.publisher || clip.label || "CNR MÜZİK YAPIM®")
+  };
+}
 function thumb(id: string, quality = "hqdefault") {
   return "https://i.ytimg.com/vi/" + id + "/" + quality + ".jpg";
 }
@@ -302,6 +319,10 @@ export default function BroadcastApp() {
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
   const nowRef = useRef<NowPlaying | null>(null);
+  const serverClockOffsetMsRef = useRef(0);
+  const loadedYoutubeClipRef = useRef<string | null>(null);
+  const seekedYoutubeClipRef = useRef<string | null>(null);
+  const endLowerThirdClipRef = useRef<string | null>(null);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [directorySearch, setDirectorySearch] = useState("");
@@ -349,7 +370,7 @@ export default function BroadcastApp() {
   // Use the server-provided upcoming schedule as the local playout clock.
   // This changes the active clip at its exact scheduled boundary even when
   // the API refresh is only needed occasionally to replenish the 12-item queue.
-  const scheduleNowMs = clock.getTime();
+  const scheduleNowMs = clock.getTime() + serverClockOffsetMsRef.current;
   const activeTimedClip = nowPlaying?.upcoming.find((item) => {
     const starts = Date.parse(item.startsAt);
     const ends = Date.parse(item.endsAt);
@@ -365,6 +386,9 @@ export default function BroadcastApp() {
   } : nowPlaying;
   const current = syncedNowPlaying?.current.clip;
   const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
+  const hasCurrentClip = Boolean(current?.id);
+  // Keep callbacks and the player API pointed at the latest server-aligned schedule.
+  nowRef.current = syncedNowPlaying;
   const activeArtistSlug = pathname.startsWith("/sanatci/") ? decodeURIComponent(pathname.slice("/sanatci/".length).split("/")[0] || "") : "";
 
   useEffect(() => {
@@ -490,36 +514,45 @@ export default function BroadcastApp() {
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || !suppliedOverlayReady) return;
-    const target = window;
+    if (pathname !== "/canli-yayin" || !suppliedOverlayReady || !current) return;
+    const data = lowerThirdDataForClip(current);
+    const offset = syncedNowPlaying?.current.offsetSeconds || 0;
 
-    if (!current) {
-      target.postMessage({ source: "AZMET_TV", action: "hideLowerThird" }, window.location.origin);
+    // A viewer joining in the middle of a song does not replay the intro banner.
+    // The metadata is still updated so the end-of-clip banner is correct.
+    if (offset > 10) {
+      window.postMessage({ source: "AZMET_LT", action: "update", data }, window.location.origin);
       return;
     }
 
-    const rawArtist = current.artist?.trim() || "";
-    const artistMissing = !rawArtist || /^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|-)$/i.test(rawArtist);
-    const titleParts = current.title.split(/\s+[–—-]\s+/).map((part) => part.trim()).filter(Boolean);
-    const displayArtist = artistMissing ? (titleParts.length > 1 ? titleParts[0] : "AZMET TV®") : rawArtist;
-    const displaySong = current.songTitle?.trim() || (titleParts.length > 1 ? titleParts.slice(1).join(" — ") : current.title) || "Müzik Yayını";
-
-    target.postMessage({
+    window.postMessage({
       source: "AZMET_TV",
       action: "changeClip",
-      data: {
-        tag: "YENİ KLİP",
-        artist: displayArtist,
-        song: displaySong,
-        brand: "AZMET TV®",
-        badge: "4K",
-        badgeSub: "ULTRA HD",
-        info1: "4K MASTER",
-        info2: current.director ? `YÖN. ${current.director}` : (current.publisher || current.label || "CNR MÜZİK YAPIM®")
-      },
-      options: { duration: 1.7 }
+      data,
+      options: { duration: 1.35 }
     }, window.location.origin);
   }, [pathname, suppliedOverlayReady, current?.id, current?.title, current?.songTitle, current?.artist, current?.director, current?.publisher, current?.label]);
+
+  // Repeat the same information band once near the end of every clip.
+  // The overlay's own animation engine opens, holds for 4.8 s and closes it.
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || !suppliedOverlayReady || !current?.id) return;
+    const clipId = current.id;
+    const timer = window.setInterval(() => {
+      const active = nowRef.current?.current;
+      if (!active || active.clip.id !== clipId || endLowerThirdClipRef.current === clipId) return;
+      const remaining = Math.max(0, (active.clip.durationSeconds || 180) - active.offsetSeconds);
+      if (remaining > 0 && remaining <= 10) {
+        endLowerThirdClipRef.current = clipId;
+        window.postMessage({
+          source: "AZMET_TV",
+          action: "cycle",
+          data: lowerThirdDataForClip(active.clip)
+        }, window.location.origin);
+      }
+    }, 300);
+    return () => window.clearInterval(timer);
+  }, [pathname, suppliedOverlayReady, current?.id]);
 
   useEffect(() => {
     try {
@@ -556,40 +589,59 @@ export default function BroadcastApp() {
         const parsed = JSON.parse(saved) as { clips?: Clip[] };
         const clips = Array.isArray(parsed.clips) ? parsed.clips.filter((clip) => clip && typeof clip.id === "string" && typeof clip.durationSeconds === "number") : [];
         if (!clips.length) return;
-        const now = Date.now();
+        const now = Date.now() + serverClockOffsetMsRef.current;
+        const durations = clips.map((clip) => Math.max(60, clip.durationSeconds || 180));
+        const total = durations.reduce((sum, duration) => sum + duration, 0);
+        if (!total) return;
+        const midnight = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
+        let position = ((now - midnight) / 1000) % total;
+        let pointer = 0;
+        while (pointer < durations.length - 1 && position >= durations[pointer]) {
+          position -= durations[pointer];
+          pointer += 1;
+        }
+        let cursor = now / 1000 - position;
         const upcoming: TimedClip[] = [];
-        let cursor = now;
-        for (let index = 0; index < Math.min(12, clips.length); index += 1) {
-          const clip = clips[index];
-          const duration = Math.max(60, clip.durationSeconds || 180);
+        for (let index = 0; index < Math.min(12, clips.length + 1); index += 1) {
+          const clip = clips[pointer];
+          const duration = durations[pointer];
           upcoming.push({
             clip,
-            startsAt: new Date(cursor).toISOString(),
-            endsAt: new Date(cursor + duration * 1000).toISOString(),
-            offsetSeconds: 0
+            startsAt: new Date(cursor * 1000).toISOString(),
+            endsAt: new Date((cursor + duration) * 1000).toISOString(),
+            offsetSeconds: index === 0 ? position : 0
           });
-          cursor += duration * 1000;
+          cursor += duration;
+          pointer = (pointer + 1) % clips.length;
         }
         hasRestoredCache = true;
         setNowPlaying({
-          source: "CNR saved catalog fallback",
+          source: "CNR saved synchronized catalog fallback",
           serverTime: new Date(now).toISOString(),
           current: upcoming[0],
           upcoming,
           clips,
-          playlistDurationSeconds: clips.reduce((sum, clip) => sum + Math.max(60, clip.durationSeconds || 180), 0)
+          playlistDurationSeconds: total
         });
         setCatalogError("Yayın kataloğu geçici olarak yenilenemiyor. Son başarılı klip listesiyle devam ediliyor.");
       } catch { /* A damaged local cache must never break the broadcast UI. */ }
     };
     const update = async () => {
+      const requestStartedAt = Date.now();
       try {
         const response = await fetch("/api/now-playing", { cache: "no-store" });
         const data = await response.json();
+        const requestReceivedAt = Date.now();
         if (!response.ok) throw new Error(data.error || "Yayın bilgisi alınamadı.");
         if (cancelled) return;
+        const serverTimeMs = Date.parse(data.serverTime);
+        if (Number.isFinite(serverTimeMs)) {
+          // Estimate the server/client clock delta at the midpoint of the request.
+          serverClockOffsetMsRef.current = serverTimeMs - ((requestStartedAt + requestReceivedAt) / 2);
+        }
         hasLiveData = true;
         setNowPlaying(data as NowPlaying);
+        setClock(new Date(requestReceivedAt));
         setCatalogError("");
         try { localStorage.setItem("cnr-last-good-catalog", JSON.stringify({ clips: data.clips })); } catch {}
       } catch {
@@ -598,7 +650,7 @@ export default function BroadcastApp() {
       }
     };
     void update();
-    const timer = window.setInterval(update, 60 * 1000);
+    const timer = window.setInterval(update, 30 * 1000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
@@ -869,24 +921,28 @@ export default function BroadcastApp() {
     return () => window.clearInterval(timer);
   }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id, playerReady]);
 
-  // Use the official YouTube IFrame API and reveal the picture only after
-  // the player reports PLAYING. An iframe load event alone is not proof of video.
+  // Mount one YouTube player for the whole live session. Replacing the iframe
+  // at every clip boundary was the Android failure: the old iframe could be
+  // removed while Chrome was still finalizing its media surface.
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !current?.id) {
-      youtubePlayerRef.current?.destroy();
-      youtubePlayerRef.current = null;
-      setPlayerReady(false);
-      setPlayerPlaying(false);
-      setPlayerVerified(false);
+    if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl || !hasCurrentClip) {
+      if (pathname !== "/canli-yayin" || HLS_ONLY || currentHlsUrl) {
+        youtubePlayerRef.current?.destroy();
+        youtubePlayerRef.current = null;
+        loadedYoutubeClipRef.current = null;
+        seekedYoutubeClipRef.current = null;
+        setPlayerReady(false);
+        setPlayerPlaying(false);
+        setPlayerVerified(false);
+      }
       return;
     }
+    if (youtubePlayerRef.current) return;
 
     let disposed = false;
     let player: YTPlayer | null = null;
-    const clipId = current.id;
-    // Do not start/seek at the server offset: YouTube's HTML5 mobile player
-    // returns error 5 when an embed is created already seeking into the video.
-    // Start at zero so the actual picture can decode on Android and desktop.
+    const initialClipId = current?.id;
+    if (!initialClipId) return;
 
     setPlayerReady(false);
     setPlayerPlaying(false);
@@ -902,7 +958,7 @@ export default function BroadcastApp() {
       }
 
       player = new api.Player("cnr-live-player", {
-        videoId: clipId,
+        videoId: initialClipId,
         playerVars: {
           autoplay: 1,
           mute: 1,
@@ -916,7 +972,7 @@ export default function BroadcastApp() {
           cc_load_policy: 0,
           hl: "tr",
           enablejsapi: 1,
-          origin: window.location.origin,
+          origin: window.location.origin
         },
         events: {
           onReady: (event) => {
@@ -925,16 +981,17 @@ export default function BroadcastApp() {
               return;
             }
             youtubePlayerRef.current = event.target;
+            loadedYoutubeClipRef.current = initialClipId;
+            seekedYoutubeClipRef.current = null;
             const iframe = event.target.getIframe?.();
             if (iframe) {
-              iframe.referrerPolicy = "strict-origin-when-cross-origin";
-              iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+              iframe.referrerPolicy = "origin";
+              iframe.allow = "autoplay; encrypted-media; picture-in-picture";
               iframe.title = "AzMet TV canlı müzik yayını";
-              // The embedded YouTube surface must never receive taps or keyboard focus.
-              // All viewer input is handled by AzMet TV's own player controls.
               iframe.tabIndex = -1;
               iframe.style.setProperty("pointer-events", "none", "important");
               iframe.style.setProperty("touch-action", "none", "important");
+              iframe.style.setProperty("visibility", "visible", "important");
               iframe.setAttribute("aria-hidden", "true");
             }
             event.target.mute();
@@ -951,26 +1008,45 @@ export default function BroadcastApp() {
               setPlayerReady(true);
               setPlayerPlaying(true);
               setPlayerVerified(true);
-            } else if (states && (event.data === states.PAUSED || event.data === states.ENDED)) {
+
+              // Join the same scheduled point after the first frame is decoding.
+              const active = nowRef.current?.current;
+              const activeId = active?.clip.id;
+              if (active && activeId && seekedYoutubeClipRef.current !== activeId) {
+                seekedYoutubeClipRef.current = activeId;
+                const offset = Math.max(0, active.offsetSeconds || 0);
+                if (offset > 1.5) {
+                  window.setTimeout(() => {
+                    const latest = nowRef.current?.current;
+                    if (disposed || !latest || latest.clip.id !== activeId) return;
+                    const duration = event.target.getDuration();
+                    const target = Math.min(offset, Math.max(0, duration - 2));
+                    try {
+                      if (target > 1.5 && Math.abs(event.target.getCurrentTime() - target) > 1.5) {
+                        event.target.seekTo(target, true);
+                      }
+                    } catch { /* A device can reject one seek; the next scheduled clip still runs. */ }
+                  }, 650);
+                }
+              }
+            } else if (states && event.data === states.ENDED) {
               setPlayerPlaying(false);
-            } else if (states && event.data === states.CUED) {
+              setPlayerVerified(false);
+              const iframe = event.target.getIframe?.();
+              iframe?.style.setProperty("visibility", "hidden", "important");
+            } else if (states && (event.data === states.PAUSED || event.data === states.CUED)) {
               setPlayerPlaying(false);
             }
           },
           onError: (event) => {
             if (disposed) return;
-            const messages: Record<number, string> = {
-              2: "YouTube bu klip için geçersiz bir video kimliği döndürdü.",
-              5: "Bu klip cihazdaki YouTube HTML5 oynatıcısında açılamadı.",
-              100: "Bu klip silinmiş, gizlenmiş veya YouTube'da artık kullanılamıyor.",
-              101: "Bu klibin sahibi başka sitelerde oynatılmasına izin vermiyor.",
-              150: "Bu klibin sahibi başka sitelerde oynatılmasına izin vermiyor.",
-              153: "YouTube video isteğini doğrulayamadı. Sayfayı yenileyip tekrar deneyin."
-            };
+            // Do not let an unavailable/blocked clip replace the whole page with
+            // YouTube's error/end screen. Keep the channel shell alive until the
+            // next absolute schedule boundary loads the next clip.
             setPlayerPlaying(false);
             setPlayerVerified(false);
-            setPlayerReady(false);
-            setPlayerError(messages[event.data] || "YouTube video akışı başlatılamadı.");
+            const iframe = event.target.getIframe?.();
+            iframe?.style.setProperty("visibility", "hidden", "important");
           }
         }
       });
@@ -986,23 +1062,51 @@ export default function BroadcastApp() {
     return () => {
       disposed = true;
       if (youtubePlayerRef.current === player) youtubePlayerRef.current = null;
+      loadedYoutubeClipRef.current = null;
+      seekedYoutubeClipRef.current = null;
       try { player?.destroy(); } catch { /* Ignore an iframe already removed by navigation. */ }
     };
-  }, [pathname, current?.id, currentHlsUrl]);
+  }, [pathname, currentHlsUrl, hasCurrentClip]);
 
-  // Keep the scheduled clip aligned without restarting the player every few seconds.
+  // Change the media inside the persistent iframe instead of recreating the
+  // iframe. This keeps the browser media surface alive across every clip.
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || currentHlsUrl || !playerReady || !current?.id) return;
+    const player = youtubePlayerRef.current;
+    if (!player || loadedYoutubeClipRef.current === current.id) return;
+
+    setPlayerPlaying(false);
+    setPlayerVerified(false);
+    setPlayerError("");
+    seekedYoutubeClipRef.current = null;
+    loadedYoutubeClipRef.current = current.id;
+    const iframe = player.getIframe?.();
+    iframe?.style.setProperty("visibility", "visible", "important");
+    try {
+      player.loadVideoById(current.id);
+    } catch {
+      loadedYoutubeClipRef.current = null;
+    }
+  }, [pathname, current?.id, currentHlsUrl, playerReady]);
+
+  // Correct small drift against the same server-derived schedule on all devices.
   useEffect(() => {
     if (pathname !== "/canli-yayin" || currentHlsUrl || !playerReady || !playerVerified) return;
     const sync = () => {
       const player = youtubePlayerRef.current;
       const item = nowRef.current?.current;
-      const data = nowRef.current;
-      if (!player || !item || !data) return;
-      // Keep the player running, but never seek an embedded YouTube HTML5
-      // player during playout. Seeking into a video can break its mobile decoder.
+      if (!player || !item) return;
       try {
-        if (player.getPlayerState() !== window.YT?.PlayerState.PLAYING) player.playVideo();
-      } catch { /* A transient play command is retried on the next clock sync. */ }
+        if (player.getPlayerState() !== window.YT?.PlayerState.PLAYING) {
+          player.playVideo();
+          return;
+        }
+        const target = Math.max(0, item.offsetSeconds || 0);
+        const duration = player.getDuration();
+        if (target > 2 && target < duration - 2 && Math.abs(player.getCurrentTime() - target) > 6) {
+          player.seekTo(target, true);
+        }
+      } catch { /* Retry at the next server-clock sync. */ }
     };
     const timer = window.setInterval(sync, 30000);
     return () => window.clearInterval(timer);
@@ -1257,7 +1361,6 @@ export default function BroadcastApp() {
               else window.setTimeout(verify, 300);
             }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
               <div
-                key={current?.id || "azmet-live-player"}
                 id="cnr-live-player"
                 className="youtube-player-mount"
                 data-video-id={current?.id || ""}
