@@ -448,8 +448,16 @@ export default function BroadcastApp() {
           "const vh = Math.max(180, Math.round(dom.root.clientHeight || 193));"
         )
         .replace(
+          "        autoCycle: true,\n        loop: true,",
+          "        autoCycle: true,\n        loop: false,"
+        )
+        .replace(
+          "const finalBugW = Math.max(112, Math.min(bugMaxW, bugMaxH * 3));",
+          "const finalBugW = Math.max(72, Math.min(bugMaxW, bugMaxH * 3));"
+        )
+        .replace(
           "const params = new URLSearchParams(window.location.search || '');",
-          "const params = new URLSearchParams('mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp');"
+          "const params = new URLSearchParams('mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&hold=4.8&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp');"
         )
         .replace(
           /if \(document\.readyState === 'loading'\) \{[\s\S]*?window\.addEventListener\('load', initBroadcast\);/,
