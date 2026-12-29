@@ -1572,3 +1572,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     filter:none!important;
   }
 }
+
+
+/* Native AzMet TV graphics: same document compositor as the video.
+   Avoids Android Chrome's white surface when two iframes are stacked. */
+.live-screen .azmet-native-broadcast-overlay {
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  z-index:20!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  background-color:rgba(0,0,0,0)!important;
+  pointer-events:none!important;
+  touch-action:none!important;
+  isolation:auto!important;
+}
+.live-screen .azmet-native-broadcast-overlay,
+.live-screen .azmet-native-broadcast-overlay * {
+  pointer-events:none!important;
+  touch-action:none!important;
+}
