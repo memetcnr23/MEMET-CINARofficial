@@ -414,6 +414,11 @@ export default function BroadcastApp() {
               .replace(/width\s*:\s*100vw\s*;/i, "width:100%;")
               .replace(/height\s*:\s*100vh\s*;/i, "height:100%;")
               .replace(/height\s*:\s*100dvh\s*;/i, "height:100%;") + "}"
+          )
+          .replace(
+            /(#tv-corner-bug|#lt-anchor|#clip-transition-layer|#text-measurer)\s*\{([^}]*)\}/g,
+            (_match, selector: string, declarations: string) => selector + " {" +
+              declarations.replace(/position\s*:\s*fixed\s*;/i, "position:absolute;") + "}"
           );
         shadow.appendChild(style);
       }
