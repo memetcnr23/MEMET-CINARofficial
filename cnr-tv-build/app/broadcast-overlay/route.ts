@@ -18,6 +18,14 @@ export async function GET() {
     }
 
     let html = bytes.toString("utf8");
+    const initialLowerThird = "if (state.mode === 'channel' || state.mode === 'lowerthird') {";
+    if (!html.includes(initialLowerThird)) {
+      throw new Error("Original overlay startup hook was not found");
+    }
+    html = html.replace(
+      initialLowerThird,
+      "if ((state.mode === 'channel' || state.mode === 'lowerthird') && params.get('startHidden') !== '1') {"
+    );
     if (
       !html.includes("#tv-corner-bug") ||
       !html.includes("#lt-composition") ||
