@@ -28,26 +28,6 @@ export async function GET() {
       throw new Error("Original AzMet TV HTML overlay integrity check failed");
     }
 
-    // The original artwork remains unchanged. These scoped rules keep its full-
-    // screen composition inside the exact video-sized iframe viewport.
-    const integrationStyle = `
-      <style id="azmet-tv-player-frame-integration">
-        html, body, #broadcast-root {
-          width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-          margin:0!important;padding:0!important;overflow:hidden!important;
-          background:transparent!important;background-color:rgba(0,0,0,0)!important;
-          pointer-events:none!important;
-        }
-        #broadcast-root {position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important}
-        #tv-corner-bug,#lt-anchor,#clip-transition-layer,
-        #tv-corner-bug * ,#lt-anchor * ,#clip-transition-layer * {
-          pointer-events:none!important;
-        }
-        #clip-transition-layer {pointer-events:none!important}
-      </style>
-    `;
-    html = html.replace("</head>", integrationStyle + "\\n</head>");
-
     return new Response(html, {
       status: 200,
       headers: {
