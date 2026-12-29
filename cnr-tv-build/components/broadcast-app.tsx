@@ -68,8 +68,8 @@ type YTPlayer = {
   destroy: () => void;
 };
 type YTReadyEvent = { target: YTPlayer };
-type YTStateEvent = { data: number };
-type YTErrorEvent = { data: number };
+type YTStateEvent = { data: number; target: YTPlayer };
+type YTErrorEvent = { data: number; target: YTPlayer };
 type HlsErrorData = { fatal: boolean; type: string };
 type HlsInstance = {
   loadSource: (src: string) => void;
