@@ -440,11 +440,11 @@ export default function BroadcastApp() {
         .replaceAll("document.documentElement.style", "dom.root.style")
         .replace("const vv = window.visualViewport;", "const vv = null;")
         .replace(
-          "const vw = Math.max(240, Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 1280));",
+          "const vw = Math.max(240, Math.round((vv && vv.width) || window.innerWidth || dom.root.clientWidth || 1280));",
           "const vw = Math.max(240, Math.round(dom.root.clientWidth || 344));"
         )
         .replace(
-          "const vh = Math.max(180, Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 720));",
+          "const vh = Math.max(180, Math.round((vv && vv.height) || window.innerHeight || dom.root.clientHeight || 720));",
           "const vh = Math.max(180, Math.round(dom.root.clientHeight || 193));"
         )
         .replace(
