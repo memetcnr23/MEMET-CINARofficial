@@ -490,13 +490,19 @@ export default function BroadcastApp() {
       return;
     }
 
+    const rawArtist = current.artist?.trim() || "";
+    const artistMissing = !rawArtist || /^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|-)$/i.test(rawArtist);
+    const titleParts = current.title.split(/\s+[–—-]\s+/).map((part) => part.trim()).filter(Boolean);
+    const displayArtist = artistMissing ? (titleParts.length > 1 ? titleParts[0] : "AZMET TV®") : rawArtist;
+    const displaySong = current.songTitle?.trim() || (titleParts.length > 1 ? titleParts.slice(1).join(" — ") : current.title) || "Müzik Yayını";
+
     target.postMessage({
       source: "AZMET_TV",
       action: "changeClip",
       data: {
         tag: "YENİ KLİP",
-        artist: current.artist || "AZMET TV®",
-        song: current.songTitle || current.title || "Müzik Yayını",
+        artist: displayArtist,
+        song: displaySong,
         brand: "AZMET TV®",
         badge: "4K",
         badgeSub: "ULTRA HD",
