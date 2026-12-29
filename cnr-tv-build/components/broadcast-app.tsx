@@ -297,7 +297,7 @@ export default function BroadcastApp() {
     : "/";
   const router = useRouter();
   const youtubePlayerRef = useRef<YTPlayer | null>(null);
-  const suppliedOverlayRef = useRef<HTMLIFrameElement | null>(null);
+  const suppliedOverlayHostRef = useRef<HTMLDivElement | null>(null);
   const [suppliedOverlayReady, setSuppliedOverlayReady] = useState(false);
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
@@ -374,10 +374,111 @@ export default function BroadcastApp() {
     setPlayerReady(false);
   }, [current?.id, current?.title, current?.artist]);
 
+  // Render the supplied graphics in the same DOM compositor as the video.
+  // Stacking a second transparent iframe over Android's video iframe caused
+  // the white video-surface bug on some phones.
+  useEffect(() => {
+    if (pathname !== "/canli-yayin") {
+      setSuppliedOverlayReady(false);
+      return;
+    }
+    const host = suppliedOverlayHostRef.current;
+    if (!host) return;
+
+    let cancelled = false;
+    setSuppliedOverlayReady(false);
+    const shadow = host.shadowRoot || host.attachShadow({ mode: "open" });
+    shadow.replaceChildren();
+
+    const mountOverlay = async () => {
+      const url = "/broadcast-overlay?mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp";
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error("AzMet TV yayın grafikleri yüklenemedi.");
+      const source = await response.text();
+      const parsed = new DOMParser().parseFromString(source, "text/html");
+      const originalRoot = parsed.getElementById("broadcast-root");
+      const originalScript = parsed.querySelector("script");
+      if (!originalRoot || !originalScript) throw new Error("Orijinal AzMet TV grafik yapısı eksik.");
+
+      for (const link of Array.from(parsed.querySelectorAll('link[rel="stylesheet"], link[rel="preconnect"]'))) {
+        document.head.appendChild(document.importNode(link, true));
+      }
+      for (const originalStyle of Array.from(parsed.querySelectorAll("style"))) {
+        const style = document.importNode(originalStyle, true) as HTMLStyleElement;
+        style.textContent = (style.textContent || "")
+          .replace(/:root\b/g, "#broadcast-root")
+          .replace(
+            /#broadcast-root\s*\{([\s\S]*?)\}/,
+            (_match, declarations: string) => "#broadcast-root {" + declarations
+              .replace(/position\s*:\s*fixed\s*;/i, "position:absolute;")
+              .replace(/width\s*:\s*100vw\s*;/i, "width:100%;")
+              .replace(/height\s*:\s*100vh\s*;/i, "height:100%;")
+              .replace(/height\s*:\s*100dvh\s*;/i, "height:100%;") + "}"
+          );
+        shadow.appendChild(style);
+      }
+
+      const root = document.importNode(originalRoot, true) as HTMLElement;
+      root.style.setProperty("position", "absolute", "important");
+      root.style.setProperty("inset", "0", "important");
+      root.style.setProperty("width", "100%", "important");
+      root.style.setProperty("height", "100%", "important");
+      root.style.setProperty("overflow", "hidden", "important");
+      shadow.appendChild(root);
+
+      let scriptText = originalScript.textContent || "";
+      scriptText = scriptText
+        .replaceAll("document.getElementById(", "window.__AZMET_OVERLAY_ROOT__.getElementById(")
+        .replaceAll("document.querySelectorAll(", "window.__AZMET_OVERLAY_ROOT__.querySelectorAll(")
+        .replaceAll("document.documentElement.clientWidth", "dom.root.clientWidth")
+        .replaceAll("document.documentElement.clientHeight", "dom.root.clientHeight")
+        .replaceAll("document.documentElement.style", "dom.root.style")
+        .replace("const vv = window.visualViewport;", "const vv = null;")
+        .replace(
+          "const vw = Math.max(240, Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 1280));",
+          "const vw = Math.max(240, Math.round(dom.root.clientWidth || 344));"
+        )
+        .replace(
+          "const vh = Math.max(180, Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 720));",
+          "const vh = Math.max(180, Math.round(dom.root.clientHeight || 193));"
+        )
+        .replace(
+          "const params = new URLSearchParams(window.location.search || '');",
+          "const params = new URLSearchParams('mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp');"
+        )
+        .replace(
+          /if \(document\.readyState === 'loading'\) \{[\s\S]*?window\.addEventListener\('load', initBroadcast\);/,
+          "initBroadcast();"
+        );
+
+      if (cancelled) return;
+      (window as Window & { __AZMET_OVERLAY_ROOT__?: ShadowRoot }).__AZMET_OVERLAY_ROOT__ = shadow;
+      const executable = document.createElement("script");
+      executable.textContent = scriptText;
+      shadow.appendChild(executable);
+      if (cancelled) return;
+      if (!(window as Window & { AzmetTV?: { changeClip?: unknown } }).AzmetTV) {
+        throw new Error("AzMet TV animasyon motoru başlatılamadı.");
+      }
+      setSuppliedOverlayReady(true);
+    };
+
+    void mountOverlay().catch((error) => {
+      console.error("[AZMET TV NATIVE OVERLAY]", error);
+      if (!cancelled) setSuppliedOverlayReady(false);
+    });
+
+    return () => {
+      cancelled = true;
+      shadow.replaceChildren();
+      const target = window as Window & { __AZMET_OVERLAY_ROOT__?: ShadowRoot };
+      if (target.__AZMET_OVERLAY_ROOT__ === shadow) delete target.__AZMET_OVERLAY_ROOT__;
+    };
+  }, [pathname]);
+
   useEffect(() => {
     if (pathname !== "/canli-yayin" || !suppliedOverlayReady) return;
-    const target = suppliedOverlayRef.current?.contentWindow;
-    if (!target) return;
+    const target = window;
 
     if (!current) {
       target.postMessage({ source: "AZMET_TV", action: "hideLowerThird" }, window.location.origin);
@@ -1144,15 +1245,10 @@ export default function BroadcastApp() {
                 title="AzMet TV video oynatıcısı"
               />
             </div>}
-            <iframe
-              ref={suppliedOverlayRef}
-              className="azmet-supplied-broadcast-overlay"
-              src="/broadcast-overlay?mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
-              title="AzMet TV® orijinal animasyonlu şeffaf yayın grafikleri"
+            <div
+              ref={suppliedOverlayHostRef}
+              className="azmet-native-broadcast-overlay"
               aria-hidden="true"
-              tabIndex={-1}
-              sandbox="allow-scripts allow-same-origin"
-              onLoad={() => setSuppliedOverlayReady(true)}
             />
           </div>
           <div className="broadcast-controls">
