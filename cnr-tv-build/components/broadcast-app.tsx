@@ -385,6 +385,8 @@ export default function BroadcastApp() {
     }
   } : nowPlaying;
   const current = syncedNowPlaying?.current.clip;
+  const currentStartAt = syncedNowPlaying?.current.startsAt || "";
+  const currentScheduleKey = current?.id ? `${current.id}:${currentStartAt}` : "";
   const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
   const hasCurrentClip = Boolean(current?.id);
   // Keep callbacks and the player API pointed at the latest server-aligned schedule.
@@ -531,19 +533,22 @@ export default function BroadcastApp() {
       data,
       options: { duration: 1.35 }
     }, window.location.origin);
-  }, [pathname, suppliedOverlayReady, current?.id, current?.title, current?.songTitle, current?.artist, current?.director, current?.publisher, current?.label]);
+  }, [pathname, suppliedOverlayReady, currentScheduleKey, current?.title, current?.songTitle, current?.artist, current?.director, current?.publisher, current?.label]);
 
   // Repeat the same information band once near the end of every clip.
   // The overlay's own animation engine opens, holds for 4.8 s and closes it.
   useEffect(() => {
     if (pathname !== "/canli-yayin" || !suppliedOverlayReady || !current?.id) return;
     const clipId = current.id;
+    const clipStartAt = syncedNowPlaying?.current.startsAt || "";
+    const clipInstanceKey = `${clipId}:${clipStartAt}`;
     const timer = window.setInterval(() => {
       const active = nowRef.current?.current;
-      if (!active || active.clip.id !== clipId || endLowerThirdClipRef.current === clipId) return;
+      const activeKey = active ? `${active.clip.id}:${active.startsAt}` : "";
+      if (!active || active.clip.id !== clipId || activeKey !== clipInstanceKey || endLowerThirdClipRef.current === clipInstanceKey) return;
       const remaining = Math.max(0, (active.clip.durationSeconds || 180) - active.offsetSeconds);
       if (remaining > 0 && remaining <= 10) {
-        endLowerThirdClipRef.current = clipId;
+        endLowerThirdClipRef.current = clipInstanceKey;
         window.postMessage({
           source: "AZMET_TV",
           action: "cycle",
@@ -552,7 +557,7 @@ export default function BroadcastApp() {
       }
     }, 300);
     return () => window.clearInterval(timer);
-  }, [pathname, suppliedOverlayReady, current?.id]);
+  }, [pathname, suppliedOverlayReady, currentScheduleKey]);
 
   useEffect(() => {
     try {
@@ -942,7 +947,8 @@ export default function BroadcastApp() {
     let disposed = false;
     let player: YTPlayer | null = null;
     const initialClipId = current?.id;
-    if (!initialClipId) return;
+    const initialScheduleKey = currentScheduleKey;
+    if (!initialClipId || !initialScheduleKey) return;
 
     setPlayerReady(false);
     setPlayerPlaying(false);
@@ -981,7 +987,7 @@ export default function BroadcastApp() {
               return;
             }
             youtubePlayerRef.current = event.target;
-            loadedYoutubeClipRef.current = initialClipId;
+            loadedYoutubeClipRef.current = initialScheduleKey;
             seekedYoutubeClipRef.current = null;
             const iframe = event.target.getIframe?.();
             if (iframe) {
@@ -1012,13 +1018,14 @@ export default function BroadcastApp() {
               // Join the same scheduled point after the first frame is decoding.
               const active = nowRef.current?.current;
               const activeId = active?.clip.id;
-              if (active && activeId && seekedYoutubeClipRef.current !== activeId) {
-                seekedYoutubeClipRef.current = activeId;
+              const activeKey = active ? `${active.clip.id}:${active.startsAt}` : "";
+              if (active && activeId && activeKey && seekedYoutubeClipRef.current !== activeKey) {
+                seekedYoutubeClipRef.current = activeKey;
                 const offset = Math.max(0, active.offsetSeconds || 0);
                 if (offset > 1.5) {
                   window.setTimeout(() => {
                     const latest = nowRef.current?.current;
-                    if (disposed || !latest || latest.clip.id !== activeId) return;
+                    if (disposed || !latest || latest.clip.id !== activeId || `${latest.clip.id}:${latest.startsAt}` !== activeKey) return;
                     const duration = event.target.getDuration();
                     const target = Math.min(offset, Math.max(0, duration - 2));
                     try {
@@ -1071,15 +1078,15 @@ export default function BroadcastApp() {
   // Change the media inside the persistent iframe instead of recreating the
   // iframe. This keeps the browser media surface alive across every clip.
   useEffect(() => {
-    if (pathname !== "/canli-yayin" || currentHlsUrl || !playerReady || !current?.id) return;
+    if (pathname !== "/canli-yayin" || currentHlsUrl || !playerReady || !current?.id || !currentScheduleKey) return;
     const player = youtubePlayerRef.current;
-    if (!player || loadedYoutubeClipRef.current === current.id) return;
+    if (!player || loadedYoutubeClipRef.current === currentScheduleKey) return;
 
     setPlayerPlaying(false);
     setPlayerVerified(false);
     setPlayerError("");
     seekedYoutubeClipRef.current = null;
-    loadedYoutubeClipRef.current = current.id;
+    loadedYoutubeClipRef.current = currentScheduleKey;
     const iframe = player.getIframe?.();
     iframe?.style.setProperty("visibility", "visible", "important");
     try {
@@ -1087,7 +1094,7 @@ export default function BroadcastApp() {
     } catch {
       loadedYoutubeClipRef.current = null;
     }
-  }, [pathname, current?.id, currentHlsUrl, playerReady]);
+  }, [pathname, currentScheduleKey, current?.id, currentHlsUrl, playerReady]);
 
   // Correct small drift against the same server-derived schedule on all devices.
   useEffect(() => {
@@ -1110,7 +1117,7 @@ export default function BroadcastApp() {
     };
     const timer = window.setInterval(sync, 30000);
     return () => window.clearInterval(timer);
-  }, [pathname, current?.id, currentHlsUrl, playerReady, playerVerified]);
+  }, [pathname, currentScheduleKey, current?.id, currentHlsUrl, playerReady, playerVerified]);
 
   useEffect(() => {
     const onFullscreen = () => setFullScreen(Boolean(document.fullscreenElement));
