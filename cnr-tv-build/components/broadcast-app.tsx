@@ -1147,7 +1147,7 @@ export default function BroadcastApp() {
             <iframe
               ref={suppliedOverlayRef}
               className="azmet-supplied-broadcast-overlay"
-              src="/broadcast-overlay?mode=channel&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
+              src="/broadcast-overlay?mode=channel&startHidden=1&bug=1&bugLoop=1&bugHold=4.8&bugDur=1.45&bugSolo=1.1&stingerAuto=0&dur=1.35&stay=1&brand=AZMET%20TV%C2%AE&badge=4K&badgeSub=ULTRA%20HD&wordmark=%2Fazmet-wordmark.webp&logo=%2Fazmet-mark.webp"
               title="AzMet TV® orijinal animasyonlu şeffaf yayın grafikleri"
               aria-hidden="true"
               tabIndex={-1}
