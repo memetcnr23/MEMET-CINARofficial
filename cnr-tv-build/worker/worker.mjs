@@ -64,9 +64,13 @@ function scheduledAssets(state){
  return all;
 }
 async function updateLowerThird(asset){
- const artist=String(asset.artist||"AzMet TV").replace(/[\r\n\t]/g," ").slice(0,100);
- const title=String(asset.title||"Kesintisiz yayın").replace(/[\r\n\t]/g," ").slice(0,140);
- await writeFile(LOWER_THIRD,artist+"  |  "+title,"utf8");
+ const title=String(asset.title||"Müzik yayını").replace(/[\r\n\t]/g," ").slice(0,140);
+ const rawArtist=String(asset.artist||"").replace(/[\r\n\t]/g," ").trim();
+ const placeholder=/^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|azmet tv(?:®)?|azmet tv on air|-)$/i.test(rawArtist);
+ const parts=title.split(/\s+[–—-]\s+/).map(x=>x.trim()).filter(Boolean);
+ const artist=!placeholder&&rawArtist?rawArtist:(parts.length>1?parts[0]:"SANATÇI BİLGİSİ GİRİLMEDİ");
+ const song=parts.length>1?parts.slice(1).join(" — "):title;
+ await writeFile(LOWER_THIRD,artist+"  |  "+song,"utf8");
 }
 function playoutArgs(asset){
  const filters=[
@@ -121,27 +125,90 @@ function stopProcess(child){
   child.once("close",()=>{clearTimeout(timeout);resolve();});child.kill("SIGINT");
  });
 }
+async function updateRecordingRow(recording,type,status,endTime,errorMessage=""){
+ const ended=endTime?.toISOString()||"";
+ const seconds=endTime?Math.max(0,Math.floor((endTime.getTime()-recording.startedAt.getTime())/1000)):0;
+ return api("/api/broadcast/worker/recordings",{method:"POST",body:JSON.stringify({
+  type,status,title:recording.title,recording_date:recording.date,
+  started_at:recording.startedAt.toISOString(),ended_at:ended||null,
+  recording_id:recording.recordingId||undefined,
+  recording_id_parent:recording.parentRecordingId||undefined,
+  recording_key:recording.recordingKey,
+  byte_size:0,duration_seconds:seconds,error_message:errorMessage
+ })});
+}
+async function markRecordingFailed(recording,type,message){
+ try{await updateRecordingRow(recording,type,"failed",new Date(),message);}
+ catch(error){log("Kayıt hata durumu veritabanına yazılamadı: "+(error instanceof Error?error.message:String(error)));}
+}
 async function uploadRecording(recording,type,endTime){
  if(!recording?.file)return;
  try{
   await stopProcess(recording.child);
   const info=await stat(recording.file).catch(()=>null);
-  if(!info||info.size<1048576){log("Kayıt dosyası boş veya eksik: "+recording.file);return;}
-  if(!process.env.BLOB_READ_WRITE_TOKEN){log("Blob token eksik; dosya yerel diskte korundu: "+recording.file);return;}
+  if(!info||info.size<1048576){
+   const reason="Kayıt dosyası boş veya eksik.";
+   log(reason+" "+recording.file);
+   await markRecordingFailed(recording,type,reason);
+   return;
+  }
+  if(!process.env.BLOB_READ_WRITE_TOKEN){
+   const reason="BLOB_READ_WRITE_TOKEN eksik; kayıt dosyası yerel diskte korundu.";
+   log(reason+" "+recording.file);
+   await markRecordingFailed(recording,type,reason);
+   return;
+  }
   const objectPath="azmet-tv/archive/"+recording.date.replace(/-/g,"/")+"/"+basename(recording.file);
   const blob=await put(objectPath,await openAsBlob(recording.file),{access:"public",addRandomSuffix:false,allowOverwrite:true,contentType:"video/mp4",multipart:true});
   const ended=endTime.toISOString(),seconds=Math.max(0,Math.floor((endTime.getTime()-recording.startedAt.getTime())/1000));
-  await api("/api/broadcast/worker/recordings",{method:"POST",body:JSON.stringify({type,title:recording.title,recording_date:recording.date,started_at:recording.startedAt.toISOString(),ended_at:ended,storage_url:blob.url,object_path:objectPath,byte_size:info.size,duration_seconds:seconds})});
-  await unlink(recording.file).catch(()=>{});log("Arşiv yüklendi: "+objectPath+" ("+Math.round(info.size/1048576)+" MB)");
- }catch(error){lastError="Kayıt arşivleme hatası: "+(error instanceof Error?error.message:String(error));log(lastError+". Dosya diskte korundu: "+recording.file);}
+  await api("/api/broadcast/worker/recordings",{method:"POST",body:JSON.stringify({
+   type,status:"completed",title:recording.title,recording_date:recording.date,
+   started_at:recording.startedAt.toISOString(),ended_at:ended,storage_url:blob.url,
+   object_path:objectPath,byte_size:info.size,duration_seconds:seconds,
+   recording_id:recording.recordingId||undefined,
+   recording_id_parent:recording.parentRecordingId||undefined,
+   recording_key:recording.recordingKey
+  })});
+  await unlink(recording.file).catch(()=>{});
+  log("Arşiv yüklendi: "+objectPath+" ("+Math.round(info.size/1048576)+" MB)");
+ }catch(error){
+  lastError="Kayıt arşivleme hatası: "+(error instanceof Error?error.message:String(error));
+  log(lastError+". Dosya diskte korundu: "+recording.file);
+  await markRecordingFailed(recording,type,lastError);
+ }
 }
 async function startDaily(date){
- const file=join(RECORD_DIR,"azmet-daily-"+date+".mp4"),child=spawnTracked("daily-recorder",recorderArgs(file),file);
- dailyRecorder={child,file,date,title:date+" — 24 Saatlik Yayın",startedAt:new Date()};log("Günlük kayıt başlatıldı: "+file);
+ const startedAt=new Date();
+ const file=join(RECORD_DIR,"azmet-daily-"+date+".mp4");
+ const recordingKey="azmet-daily-"+date;
+ const entry={file,date,title:date+" — 24 Saatlik Yayın",startedAt,recordingKey,child:null,recordingId:null};
+ try{
+  const saved=await api("/api/broadcast/worker/recordings",{method:"POST",body:JSON.stringify({
+   type:"daily",status:"recording",title:entry.title,recording_date:date,
+   started_at:startedAt.toISOString(),recording_key:recordingKey,byte_size:0,duration_seconds:0
+  })});
+  entry.recordingId=saved.recording?.id||null;
+ }catch(error){log("Günlük kayıt başlangıcı arşive yazılamadı: "+(error instanceof Error?error.message:String(error)));}
+ entry.child=spawnTracked("daily-recorder",recorderArgs(file),file);
+ dailyRecorder=entry;
+ log("Günlük kayıt başlatıldı: "+file);
 }
 async function startHourly(date,hour){
- const file=join(RECORD_DIR,"azmet-hourly-"+date+"-"+hour+".mp4"),child=spawnTracked("hourly-recorder",recorderArgs(file),file);
- hourlyRecorder={child,file,date,hour,title:date+" — "+hour+":00–"+hour+":59",startedAt:new Date()};log("Saatlik kayıt başlatıldı: "+file);
+ const startedAt=new Date();
+ const file=join(RECORD_DIR,"azmet-hourly-"+date+"-"+hour+".mp4");
+ const recordingKey="azmet-hourly-"+date+"-"+hour;
+ const entry={file,date,hour,title:date+" — "+hour+":00–"+hour+":59",startedAt,recordingKey,child:null,recordingId:null,parentRecordingId:dailyRecorder?.recordingId||null};
+ try{
+  const saved=await api("/api/broadcast/worker/recordings",{method:"POST",body:JSON.stringify({
+   type:"hourly",status:"recording",title:entry.title,recording_date:date,
+   started_at:startedAt.toISOString(),recording_key:recordingKey,
+   recording_id_parent:entry.parentRecordingId||undefined,byte_size:0,duration_seconds:0
+  })});
+  entry.recordingId=saved.recording?.id||null;
+ }catch(error){log("Saatlik kesit başlangıcı arşive yazılamadı: "+(error instanceof Error?error.message:String(error)));}
+ entry.child=spawnTracked("hourly-recorder",recorderArgs(file),file);
+ hourlyRecorder=entry;
+ log("Saatlik kayıt başlatıldı: "+file);
 }
 async function streamReady(){
  try{const r=await fetch(RECORD_INPUT,{signal:AbortSignal.timeout(3000)});return r.ok;}catch{return false;}
@@ -167,7 +234,8 @@ async function retryPendingUploads(){
   const match=/^azmet-(daily|hourly)-(\d{4}-\d{2}-\d{2})(?:-(\d{2}))?\.mp4$/.exec(name);if(!match)continue;
   const type=match[1],startedAt=new Date(info.birthtimeMs||info.mtimeMs);
   const title=type==="daily"?match[2]+" — 24 Saatlik Yayın":match[2]+" — "+match[3]+":00 Saatlik Kayıt";
-  await uploadRecording({file,date:match[2],startedAt,title,child:null},type,new Date(info.mtimeMs));
+  const recordingKey=type==="daily"?"azmet-daily-"+match[2]:"azmet-hourly-"+match[2]+"-"+match[3];
+  await uploadRecording({file,date:match[2],startedAt,title,recordingKey,child:null},type,new Date(info.mtimeMs));
  }
 }
 async function main(){
