@@ -1989,3 +1989,29 @@ button:focus-visible,a:focus-visible{
 .az-public-comments__empty{padding:24px 16px;border:1px dashed rgba(255,255,255,.13);border-radius:11px;text-align:center;color:#9898a4;font-size:12px}
 @media(max-width:900px){.az-clip-library{grid-template-columns:1fr}}
 @media(max-width:560px){.az-public-comments{padding:15px;border-radius:14px}.az-public-comments__heading{gap:8px}.az-public-comments__heading h2{font-size:28px}.az-public-comments__count{padding:7px 9px}.az-public-comments__form{padding:12px}.az-public-comments__form-foot{align-items:stretch;flex-direction:column}.az-public-comments__form-foot button{width:100%}.az-clip-library__item .az-record-icon{width:60px;height:44px}}
+
+
+/* AzMet TV® permanent device-to-Blob clip upload UI */
+.az-file-drop{position:relative;display:block;min-height:152px;border:1px dashed rgba(255,71,91,.52);border-radius:14px;overflow:hidden;background:linear-gradient(145deg,rgba(239,32,57,.075),rgba(17,18,24,.8) 58%);transition:border-color .18s ease,background .18s ease}
+.az-file-drop:focus-within,.az-file-drop:hover{border-color:rgba(255,91,111,.95);background:linear-gradient(145deg,rgba(239,32,57,.13),rgba(17,18,24,.94) 58%)}
+.az-file-drop>input[type=file]{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;cursor:pointer}
+.az-file-drop>label{position:relative;z-index:1;min-height:152px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;pointer-events:none}
+.az-file-drop__icon{width:43px;height:43px;border-radius:12px;display:grid;place-items:center;color:#ff6b80;background:rgba(241,37,64,.13);border:1px solid rgba(255,65,90,.18)}
+.az-file-drop>label>b{max-width:100%;overflow-wrap:anywhere;color:#f5f5f8;font-size:13px}
+.az-file-drop>label>small{color:#999aa7;font-size:10px}
+.az-file-drop>label>strong{margin-top:3px;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,74,96,.45);border-radius:8px;background:#981427;color:white;padding:8px 13px;font-size:9px;letter-spacing:1px;font-weight:900}
+.az-file-drop>input:disabled{cursor:wait}
+.az-upload-progress{display:grid;gap:8px;padding:12px 13px;border:1px solid rgba(255,78,99,.18);border-radius:10px;background:rgba(255,255,255,.025)}
+.az-upload-progress>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.az-upload-progress>div>b{font-size:11px;color:#e5e5ed}
+.az-upload-progress>div>span{font-variant-numeric:tabular-nums;color:#ff8494;font-size:11px;font-weight:900}
+.az-upload-progress__track{height:7px;display:block;border-radius:99px;overflow:hidden;background:#24252e}
+.az-upload-progress__track>i{height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,#aa1028,#ff455d 70%,#ff8793);box-shadow:0 0 10px rgba(255,49,76,.4);transition:width .16s ease}
+.az-clip-library__item{align-items:center}
+.az-clip-library__item .az-record-info{gap:5px}
+.az-clip-state{display:inline-flex;align-items:center;gap:6px;color:#ffbf85;font-size:9px;font-weight:900;letter-spacing:.045em;flex-wrap:wrap}
+.az-clip-state i{width:7px;height:7px;border-radius:50%;display:inline-block;background:#e9a256;box-shadow:0 0 8px rgba(233,162,86,.4)}
+.az-clip-state i.is-done{background:#48d6a0;box-shadow:0 0 8px rgba(72,214,160,.5)}
+.az-clip-state i.is-error{background:#ff5d6d;box-shadow:0 0 8px rgba(255,93,109,.5)}
+.az-clip-error{color:#ff9aa7!important;overflow-wrap:anywhere}
+@media(max-width:560px){.az-file-drop,.az-file-drop>label{min-height:136px}.az-file-drop>label{padding:13px}.az-file-drop__icon{width:38px;height:38px}}
