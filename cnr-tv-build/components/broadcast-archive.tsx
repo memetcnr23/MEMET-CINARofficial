@@ -33,10 +33,3 @@ export default function BroadcastArchive(){
   <footer className="az-archive-footer"><b>AZMET TV®</b><span>© {new Date().getFullYear()} · Broadcast Archive</span><Link href="/">Ana sayfa</Link></footer>
  </main>;
 }
-
-.az-recording-state{position:absolute;left:10px;top:10px;padding:4px 6px;border-radius:4px;background:rgba(4,7,12,.82);color:#fff;font-style:normal;font-size:9px;font-weight:900;letter-spacing:.08em;border:1px solid rgba(255,255,255,.2)}
-.az-recording-state--recording{background:#a20c1e;border-color:#ff5363;box-shadow:0 0 12px rgba(255,32,56,.3)}
-.az-recording-state--failed{background:#4a1b1b;border-color:#e36b62}
-.az-recording-state--completed{background:#102b21;border-color:#4eaa80}
-.az-recording-error{color:#ff9f9b!important;white-space:normal!important}
-.az-archive-card--recording .az-card-cover{border-color:rgba(255,53,71,.65)}
