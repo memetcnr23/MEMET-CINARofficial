@@ -1851,8 +1851,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 @media(max-width:760px) {
   .live-screen .azmet-tv-reference-strip {
-    height:32px!important;
-    padding-top:5px!important;
+    height:23px!important;
+    padding-top:4px!important;
     grid-template-columns:21% 22% minmax(0,1fr) 8% 17%!important;
   }
   .live-screen .azmet-tv-reference-strip::before {top:1px!important;height:1px!important}
@@ -1867,9 +1867,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     margin-right:-4px!important;
     padding:0 4px 0 8px!important;
   }
-  .live-screen .azmet-tv-reference-strip__weather svg {width:20px!important;min-width:20px!important}
+  .live-screen .azmet-tv-reference-strip__weather svg {width:17px!important;min-width:17px!important}
   .live-screen .azmet-tv-reference-strip__weather span {
-    font-size:clamp(6px,1.8vw,8px)!important;
+    font-size:clamp(5.8px,1.65vw,7px)!important;
     letter-spacing:-.025em!important;
   }
   .live-screen .azmet-tv-reference-strip__marquee {
@@ -1879,7 +1879,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   }
   .live-screen .azmet-tv-reference-strip__message {
     gap:7px!important;
-    font-size:clamp(6px,1.75vw,7.5px)!important;
+    font-size:clamp(5.3px,1.55vw,6.8px)!important;
     padding-right:18px!important;
   }
   .live-screen .azmet-tv-reference-strip__equalizer {
@@ -1896,7 +1896,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     gap:3px!important;
     margin-left:-3px!important;
     padding:0 3px 0 7px!important;
-    font-size:clamp(5.5px,1.75vw,7px)!important;
+    font-size:clamp(5px,1.5vw,6.3px)!important;
     letter-spacing:-.025em!important;
   }
   .live-screen .azmet-tv-reference-strip__live-dot {
@@ -1917,7 +1917,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 @media(max-width:760px) {
   .live-screen .azmet-tv-native-lower-third {
-    bottom:39px!important;
+    bottom:30px!important;
     left:5px!important;
     right:5px!important;
     min-height:46px!important;
