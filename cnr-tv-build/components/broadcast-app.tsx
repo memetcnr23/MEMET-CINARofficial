@@ -1438,7 +1438,7 @@ export default function BroadcastApp() {
                 <svg viewBox="0 0 48 36" aria-hidden="true">
                   <path d="M13.2 28.5h22.1a9.1 9.1 0 0 0 .2-18.2 13 13 0 0 0-24.7 3.8 7.3 7.3 0 0 0 2.4 14.4Z"/>
                 </svg>
-                <span>MALATYA&nbsp; {weatherData ? Math.round(weatherData.temperature) + "°C" : "—°C"}</span>
+                <span>Malatya&nbsp; {weatherData ? Math.round(weatherData.temperature) + "°C" : "—°C"}</span>
               </div>
               <div className="azmet-tv-reference-strip__marquee" aria-label="Kanal duyuruları ve canlı piyasa verileri">
                 <div className="azmet-tv-reference-strip__marquee-track">
