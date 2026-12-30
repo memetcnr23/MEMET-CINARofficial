@@ -9,7 +9,7 @@ type Schedule = { id:string; title:string; slot_type:string; local_start_time:st
 type Recording = { id:string; title:string; recording_type:string; recording_date:string; started_at:string; status:string; storage_url?:string; byte_size:number; duration_seconds:number };
 type Segment = { id:string; title:string; segment_type:string; started_at:string; status:string; storage_url?:string; byte_size:number };
 type Data = { assets:Asset[]; programs:Program[]; ads:unknown[]; schedule:Schedule[]; recordings:Recording[]; segments:Segment[]; workers:Array<{worker_id:string;last_seen:string;stream_status:string;recorder_status:string}> };
-type System = { database:string; worker:string; stream:string; recorder:string; lastHeartbeat:string|null; aiConfigured:boolean; storageConfigured:boolean; workerConfigured:boolean };
+type System = { database:string; worker:string; stream:string; recorder:string; lastHeartbeat:string|null; aiConfigured:boolean; storageConfigured:boolean; workerConfigured:boolean; adminAuthConfigured:boolean; databaseKeyConfigured:boolean };
 
 const days=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
 const assetTypes=[["music_video","Müzik klibi"],["concert","Konser / performans"],["program","Program"],["advertisement","Reklam"],["promo","Kanal tanıtımı"],["bumper","Geçiş animasyonu"],["announcement","Duyuru"],["other","Diğer"]];
@@ -28,6 +28,7 @@ export default function BroadcastAdmin(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{let active=true;fetch("/api/admin/session",{cache:"no-store"}).then(async r=>{if(!active)return;if(r.ok){setAuthenticated(true);await load();}}).catch(()=>{}).finally(()=>{if(active)setChecking(false);});return()=>{active=false;};},[load]);
+ useEffect(()=>{if(!authenticated)return;const timer=window.setInterval(()=>void load(),15000);return()=>window.clearInterval(timer);},[authenticated,load]);
 
  async function login(e:FormEvent<HTMLFormElement>){e.preventDefault();setLoading(true);setError("");try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Giriş başarısız.");setPassword("");setAuthenticated(true);await load();}catch(e){setError(e instanceof Error?e.message:"Giriş başarısız.");}finally{setLoading(false);}}
  async function action(e:FormEvent<HTMLFormElement>,payload:Record<string,unknown>){e.preventDefault();setError("");setNotice("");try{const r=await fetch("/api/admin/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const b=await r.json();if(!r.ok)throw new Error(b.error||"İşlem tamamlanamadı.");setNotice("Kayıt veritabanına eklendi.");await load();}catch(e){setError(e instanceof Error?e.message:"İşlem başarısız.");}}
@@ -38,6 +39,7 @@ export default function BroadcastAdmin(){
  const online=system?.worker==="online";
  const missingConfig = [
   ...(system && system.database!=="connected" ? ["SUPABASE_SERVICE_ROLE_KEY veya SUPABASE_SECRET_KEY"] : []),
+  ...(system && !system.adminAuthConfigured ? ["CNR_STATS_PASSWORD","CNR_STATS_SESSION_SECRET"] : []),
   ...(system && !system.workerConfigured ? ["AZMET_BROADCAST_WORKER_TOKEN"] : []),
   ...(system && !system.storageConfigured ? ["BLOB_READ_WRITE_TOKEN"] : []),
   ...(system && !system.aiConfigured ? ["AZMET_AI_API_KEY","AZMET_AI_MODEL"] : [])
@@ -57,11 +59,12 @@ export default function BroadcastAdmin(){
    {tab==="overview"&&<><div className="az-metric-grid">
     <Metric icon={<Server/>} label="Veritabanı" value={system?.database==="connected"?"BAĞLI":"KAPALI"} detail="Supabase sunucu erişimi" good={system?.database==="connected"}/>
     <Metric icon={<Radio/>} label="Yayın motoru" value={online?"ÇALIŞIYOR":"BAĞLI DEĞİL"} detail={fmtDate(system?.lastHeartbeat||undefined)} good={!!online}/>
-    <Metric icon={<Video/>} label="Kayıt motoru" value={system?.recorder==="recording"?"KAYITTA":"ÇALIŞMIYOR"} detail="Sunucu taraflı video yakalama" good={system?.recorder==="recording"}/>
+    <Metric icon={<Video/>} label="Kayıt motoru" value={system?.recorder==="recording"?"KAYITTA":system?.recorder==="starting"?"BAŞLATILIYOR":system?.recorder==="error"?"HATA":"ÇALIŞMIYOR"} detail={system?.lastHeartbeat?fmtDate(system.lastHeartbeat):"Worker heartbeat bekleniyor"} good={system?.recorder==="recording"}/>
     <Metric icon={<Film/>} label="Aktif medya" value={data?String(data.assets.filter(x=>x.is_active).length):"—"} detail={data?"Lisansı uygun varlıklar":"Veritabanı verisi alınamadı"} good={!!data?.assets.length}/>
    </div><div className="az-section-grid">
     <section className="az-panel"><div className="az-panel-head"><div><small>ALTYAPI DURUMU</small><h2>Bağlantılar</h2></div><SettingsIcon/></div>
-     <Status label="Supabase yönetim anahtarı" value={system?.database==="connected"?"Hazır":"Yapılandırılmalı"} ok={system?.database==="connected"}/>
+     <Status label="Supabase yönetim anahtarı" value={system?.database==="connected"?"Veritabanına erişiliyor":"Yapılandırılmalı"} ok={system?.database==="connected"}/>
+     <Status label="Yönetici girişi" value={system?.adminAuthConfigured?"Şifre ve oturum anahtarı hazır":"Şifre / oturum anahtarı eksik"} ok={!!system?.adminAuthConfigured}/>
      <Status label="Sürekli yayın worker" value={system?.workerConfigured?(online?"Bağlı":"Bekleniyor"):"Worker anahtarı eksik"} ok={!!online}/>
      <Status label="Video arşiv depolaması" value={system?.storageConfigured?"Blob bağlı":"Blob anahtarı eksik"} ok={!!system?.storageConfigured}/>
      <Status label="Yapay zekâ servisi" value={system?.aiConfigured?"API yapılandırılmış":"API anahtarı/model eksik"} ok={!!system?.aiConfigured}/>
@@ -70,7 +73,7 @@ export default function BroadcastAdmin(){
      <Stat label="Medya varlıkları" value={data?data.assets.length:"—"}/><Stat label="Haftalık yayın kuralı" value={data?data.schedule.length:"—"}/><Stat label="Program kaydı" value={data?data.programs.length:"—"}/><Stat label="Tamamlanan kayıt" value={data?data.recordings.filter(x=>x.status==="completed").length:"—"}/><Stat label="Saatlik kesit" value={data?data.segments.length:"—"}/>
      <Link className="az-panel-link" href="/yayin-arsivi">Yayın arşivini aç →</Link>
     </section></div>
-    {(missingConfig.length>0 || (system?.workerConfigured && !online)) && <section className="az-panel az-warning"><h2><CircleAlert/> {missingConfig.length>0?"Yapılandırılması gereken servisler":"Yayın worker'ı bekleniyor"}</h2><p>Bu liste Vercel ortamında gerçekten eksik olan ayarları gösterir. Gizli anahtarları yalnızca Vercel sunucu ortamına ekle; GitHub'a veya tarayıcıya koyma.</p>{missingConfig.length>0&&<div className="az-config-chips">{missingConfig.map(item=><code key={item}>{item}</code>)}</div>}{system?.workerConfigured&&!online&&<p className="az-muted">Worker kimlik anahtarı tanımlı, ancak sürekli çalışan Linux/Docker worker henüz çevrimiçi değil veya son 90 saniyede heartbeat göndermedi.</p>}</section>}
+    {(missingConfig.length>0 || (system?.workerConfigured && !online)) && <section className="az-panel az-warning"><h2><CircleAlert/> {missingConfig.length>0?"Yapılandırılması gereken servisler":"Yayın worker'ı bekleniyor"}</h2><p>Bu liste gerçek Vercel sunucu ortamı kontrollerini gösterir. Yönetim veritabanı erişimi için Supabase sunucu anahtarı; kontrol odası girişi için parola ve oturum imzası gerekir. Gizli değerleri GitHub'a veya tarayıcıya koyma.</p>{missingConfig.length>0&&<div className="az-config-chips">{missingConfig.map(item=><code key={item}>{item}</code>)}</div>}{system?.workerConfigured&&!online&&<p className="az-muted">Worker anahtarı hazır ancak sürekli çalışan Linux/Docker worker henüz çevrimiçi değil veya son 90 saniyede heartbeat göndermedi. Vercel serverless fonksiyonları 24 saatlik FFmpeg kaydının yerini tutmaz.</p>}{system?.storageConfigured&&<p className="az-muted">Blob depolama bağlantısı hazır. Kayıtların oluşması için worker sunucusunun başlatılması gerekir.</p>}</section>}
    </>}
    {tab==="assets"&&<div className="az-content-grid"><section className="az-panel"><div className="az-panel-head"><div><small>YENİ MEDYA EKLE</small><h2>İçerik kaydı</h2></div><Plus/></div><form className="az-form" onSubmit={e=>action(e,{action:"asset.create",title:assetTitle,artist:assetArtist,playback_url:assetUrl,asset_type:assetType,license_status:assetLicense,duration_seconds:Number(assetDuration)})}>
     <label>Başlık<input value={assetTitle} onChange={e=>setAssetTitle(e.target.value)} required/></label><label>Sanatçı / yayın sahibi<input value={assetArtist} onChange={e=>setAssetArtist(e.target.value)}/></label><label>HTTPS medya adresi<input type="url" value={assetUrl} onChange={e=>setAssetUrl(e.target.value)} required placeholder="https://.../video.mp4"/></label>
