@@ -1728,3 +1728,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     display:none!important;
   }
 }
+
+
+.live-screen .azmet-tv-native-ticker__group a {
+  flex:0 0 auto!important;
+  color:inherit!important;
+  font:inherit!important;
+  font-weight:950!important;
+  text-decoration:underline!important;
+  text-underline-offset:2px!important;
+  opacity:.86!important;
+}
+@media(max-width:760px) {
+  .live-screen .azmet-tv-native-ticker__group span:nth-of-type(n+4),
+  .live-screen .azmet-tv-native-ticker__group i:nth-of-type(n+3) {
+    display:inline!important;
+  }
+  .live-screen .azmet-tv-native-ticker__group a {
+    display:inline!important;
+    font-size:5px!important;
+  }
+  .live-screen .azmet-tv-native-ticker__track {
+    font-size:5px!important;
+  }
+}
