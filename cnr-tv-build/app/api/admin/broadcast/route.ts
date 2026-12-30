@@ -28,7 +28,9 @@ function configuredSystem(database: "connected" | "not_configured" | "error") {
     lastHeartbeat: null,
     aiConfigured: Boolean(process.env.AZMET_AI_API_KEY && process.env.AZMET_AI_MODEL),
     storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-    workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN)
+    workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN),
+    adminAuthConfigured: Boolean(process.env.CNR_STATS_PASSWORD && process.env.CNR_STATS_SESSION_SECRET),
+    databaseKeyConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
   };
 }
 
@@ -114,7 +116,9 @@ export async function GET() {
         lastHeartbeat: latestWorker?.last_seen || null,
         aiConfigured: Boolean(process.env.AZMET_AI_API_KEY && process.env.AZMET_AI_MODEL),
         storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-        workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN)
+        workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN),
+        adminAuthConfigured: Boolean(process.env.CNR_STATS_PASSWORD && process.env.CNR_STATS_SESSION_SECRET),
+        databaseKeyConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
       }
     });
   } catch (error) {
