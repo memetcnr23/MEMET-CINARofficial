@@ -8,6 +8,7 @@ type Program = { id:string; title:string; slug:string; status:string; duration_s
 type Schedule = { id:string; title:string; slot_type:string; local_start_time:string; days_of_week:number[]; is_active:boolean };
 type Recording = { id:string; title:string; recording_type:string; recording_date:string; started_at:string; status:string; storage_url?:string; byte_size:number; duration_seconds:number };
 type Segment = { id:string; title:string; segment_type:string; started_at:string; status:string; storage_url?:string; byte_size:number };
+type ClipLibraryItem = { id:string; title:string; artist:string; song_title:string; source_url:string; thumbnail_url:string; duration_seconds:number; notes:string; created_at:string };
 type Data = { assets:Asset[]; programs:Program[]; ads:unknown[]; schedule:Schedule[]; recordings:Recording[]; segments:Segment[]; workers:Array<{worker_id:string;last_seen:string;stream_status:string;recorder_status:string}> };
 type System = { database:string; worker:string; stream:string; recorder:string; lastHeartbeat:string|null; aiConfigured:boolean; storageConfigured:boolean; workerConfigured:boolean; adminAuthConfigured:boolean; databaseKeyConfigured:boolean };
 
@@ -20,6 +21,9 @@ export default function BroadcastAdmin(){
  const [assetTitle,setAssetTitle]=useState(""),[assetArtist,setAssetArtist]=useState(""),[assetUrl,setAssetUrl]=useState(""),[assetType,setAssetType]=useState("music_video"),[assetLicense,setAssetLicense]=useState("pending"),[assetDuration,setAssetDuration]=useState("180");
  const [programTitle,setProgramTitle]=useState(""),[programDescription,setProgramDescription]=useState(""),[programDuration,setProgramDuration]=useState("3600");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleTime,setScheduleTime]=useState("20:00"),[scheduleType,setScheduleType]=useState("asset"),[scheduleAsset,setScheduleAsset]=useState(""),[scheduleProgram,setScheduleProgram]=useState(""),[scheduleDays,setScheduleDays]=useState<number[]>([0,1,2,3,4,5,6]);
+ const [clipItems,setClipItems]=useState<ClipLibraryItem[]>([]);
+ const [clipTitle,setClipTitle]=useState(""),[clipArtist,setClipArtist]=useState(""),[clipSongTitle,setClipSongTitle]=useState(""),[clipSourceUrl,setClipSourceUrl]=useState(""),[clipThumbnailUrl,setClipThumbnailUrl]=useState(""),[clipDuration,setClipDuration]=useState("0"),[clipNotes,setClipNotes]=useState("");
+ const [clipLoading,setClipLoading]=useState(false),[clipSaving,setClipSaving]=useState(false),[clipError,setClipError]=useState(""),[clipNotice,setClipNotice]=useState("");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -29,11 +33,34 @@ export default function BroadcastAdmin(){
  },[]);
  useEffect(()=>{let active=true;fetch("/api/admin/session",{cache:"no-store"}).then(async r=>{if(!active)return;if(r.ok){setAuthenticated(true);await load();}}).catch(()=>{}).finally(()=>{if(active)setChecking(false);});return()=>{active=false;};},[load]);
  useEffect(()=>{if(!authenticated)return;const timer=window.setInterval(()=>void load(),15000);return()=>window.clearInterval(timer);},[authenticated,load]);
+ const loadClipLibrary=useCallback(async()=>{
+  setClipLoading(true);setClipError("");
+  try{const r=await fetch("/api/admin/clips",{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"Klip kütüphanesi alınamadı.");setClipItems(Array.isArray(b.items)?b.items:[]);}
+  catch(e){setClipError(e instanceof Error?e.message:"Klip kütüphanesine ulaşılamadı.");}
+  finally{setClipLoading(false);}
+ },[]);
+ useEffect(()=>{if(authenticated&&tab==="clips")void loadClipLibrary();},[authenticated,tab,loadClipLibrary]);
 
  async function login(e:FormEvent<HTMLFormElement>){e.preventDefault();setLoading(true);setError("");try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Giriş başarısız.");setPassword("");setAuthenticated(true);await load();}catch(e){setError(e instanceof Error?e.message:"Giriş başarısız.");}finally{setLoading(false);}}
  async function action(e:FormEvent<HTMLFormElement>,payload:Record<string,unknown>){e.preventDefault();setError("");setNotice("");try{const r=await fetch("/api/admin/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const b=await r.json();if(!r.ok)throw new Error(b.error||"İşlem tamamlanamadı.");setNotice("Kayıt veritabanına eklendi.");await load();}catch(e){setError(e instanceof Error?e.message:"İşlem başarısız.");}}
  async function toggle(kind:"asset.toggle"|"schedule.toggle",id:string,isActive:boolean){try{const r=await fetch("/api/admin/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:kind,id,is_active:!isActive})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Durum değiştirilemedi.");setNotice("Durum güncellendi.");await load();}catch(e){setError(e instanceof Error?e.message:"İşlem başarısız.");}}
- async function logout(){await fetch("/api/admin/session",{method:"DELETE"});setAuthenticated(false);setData(null);setSystem(null);}
+ async function saveClip(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();setClipSaving(true);setClipError("");setClipNotice("");
+  try{
+   const r=await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:clipTitle,artist:clipArtist,song_title:clipSongTitle,source_url:clipSourceUrl,thumbnail_url:clipThumbnailUrl,duration_seconds:Number(clipDuration),notes:clipNotes})});
+   const b=await r.json();if(!r.ok)throw new Error(b.error||"Klip kaydedilemedi.");
+   setClipTitle("");setClipArtist("");setClipSongTitle("");setClipSourceUrl("");setClipThumbnailUrl("");setClipDuration("0");setClipNotes("");
+   setClipNotice("Klip bilgileri kalıcı kütüphaneye kaydedildi. Yayın akışına aktarılmadı.");
+   await loadClipLibrary();
+  }catch(e){setClipError(e instanceof Error?e.message:"Klip kaydedilemedi.");}
+  finally{setClipSaving(false);}
+ }
+ async function removeClip(id:string){
+  setClipError("");setClipNotice("");
+  try{const r=await fetch("/api/admin/clips",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Klip silinemedi.");setClipItems(items=>items.filter(item=>item.id!==id));setClipNotice("Klip kütüphaneden silindi.");}
+  catch(e){setClipError(e instanceof Error?e.message:"Klip silinemedi.");}
+ }
+ async function logout(){await fetch("/api/admin/session",{method:"DELETE"});setAuthenticated(false);setData(null);setSystem(null);setClipItems([]);}
  const fmtBytes=(v:number)=>v?(v/1073741824>=1?(v/1073741824).toFixed(2)+" GB":(v/1048576).toFixed(1)+" MB"):"—";
  const fmtDate=(v?:string)=>v?new Date(v).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",dateStyle:"short",timeStyle:"short"}):"Henüz yok";
  const online=system?.worker==="online";
@@ -50,11 +77,11 @@ export default function BroadcastAdmin(){
 
  return <main className="az-admin">
   <aside className="az-admin-side"><Link href="/" className="az-admin-brand"><span><Tv2/></span><b>AZMET TV<small>BROADCAST CONTROL</small></b></Link><div className="az-side-label">YAYIN MERKEZİ</div>
-   { [["overview","Genel Bakış",Activity],["assets","Medya Kütüphanesi",Film],["schedule","Yayın Takvimi",CalendarClock],["programs","Program Stüdyosu",Clapperboard],["archive","Yayın Arşivi",Archive]].map(([id,label,Icon])=>{const I=Icon as typeof Activity;return <button key={id as string} className={tab===id?"active":""} onClick={()=>setTab(id as string)}><I size={18}/>{label as string}</button>;})}
+   { [["overview","Genel Bakış",Activity],["assets","Medya Kütüphanesi",Film],["clips","Klip Kütüphanesi",Film],["schedule","Yayın Takvimi",CalendarClock],["programs","Program Stüdyosu",Clapperboard],["archive","Yayın Arşivi",Archive]].map(([id,label,Icon])=>{const I=Icon as typeof Activity;return <button key={id as string} className={tab===id?"active":""} onClick={()=>setTab(id as string)}><I size={18}/>{label as string}</button>;})}
    <div className="az-side-spacer"/><div className="az-side-health"><i className={online?"online":""}/><div><b>{online?"WORKER ONLINE":"WORKER BEKLENİYOR"}</b><small>{fmtDate(system?.lastHeartbeat||undefined)}</small></div></div><button className="az-side-logout" onClick={logout}><LogOut size={17}/> Oturumu kapat</button>
   </aside>
   <section className="az-admin-main">
-   <header className="az-admin-top"><div><small>AZMET TV® / CONTROL ROOM</small><h1>{tab==="overview"?"Sistem genel bakışı":tab==="assets"?"Medya kütüphanesi":tab==="schedule"?"Yayın takvimi":tab==="programs"?"Program stüdyosu":"Yayın arşivi"}</h1></div><button onClick={load} disabled={loading}><RefreshCw size={16}/>{loading?"Yenileniyor":"Yenile"}</button></header>
+   <header className="az-admin-top"><div><small>AZMET TV® / CONTROL ROOM</small><h1>{tab==="overview"?"Sistem genel bakışı":tab==="assets"?"Medya kütüphanesi":tab==="clips"?"Kalıcı klip kütüphanesi":tab==="schedule"?"Yayın takvimi":tab==="programs"?"Program stüdyosu":"Yayın arşivi"}</h1></div><button onClick={load} disabled={loading}><RefreshCw size={16}/>{loading?"Yenileniyor":"Yenile"}</button></header>
    {error&&<div className="az-error"><CircleAlert size={16}/>{error}</div>}{notice&&<div className="az-notice"><CheckCircle2 size={16}/>{notice}</div>}
    {tab==="overview"&&<><div className="az-metric-grid">
     <Metric icon={<Server/>} label="Veritabanı" value={system?.database==="connected"?"BAĞLI":"KAPALI"} detail="Supabase sunucu erişimi" good={system?.database==="connected"}/>
@@ -87,6 +114,28 @@ export default function BroadcastAdmin(){
     <div><label>Yayın günleri</label><div className="az-days">{days.map((d,i)=><button type="button" key={d} className={scheduleDays.includes(i)?"selected":""} onClick={()=>setScheduleDays(v=>v.includes(i)?v.filter(n=>n!==i):[...v,i])}>{d}</button>)}</div></div><p className="az-muted">Saat dilimi: Europe/Istanbul. Haftalık tekrar.</p><button className="az-primary" disabled={loading||!scheduleDays.length}><Plus size={16}/> Takvime ekle</button>
    </form></section><section className="az-panel"><div className="az-panel-head"><div><small>OTOMATİK TAKVİM</small><h2>{data?.schedule.length||0} kural</h2></div><CalendarClock/></div><div className="az-record-list">{(data?.schedule||[]).map(x=><div className="az-record" key={x.id}><b className="az-time">{x.local_start_time.slice(0,5)}</b><div className="az-record-info"><b>{x.title}</b><small>{x.slot_type} · {x.days_of_week?.length===7?"Her gün":x.days_of_week?.map(d=>days[d]).join(" · ")}</small></div><button className={x.is_active?"az-mini active":"az-mini"} onClick={()=>toggle("schedule.toggle",x.id,x.is_active)}>{x.is_active?"Aktif":"Pasif"}</button></div>)}{!data?.schedule.length&&<Empty>Henüz yayın kuralı yok.</Empty>}</div></section></div>}
    {tab==="programs"&&<div className="az-content-grid"><section className="az-panel"><div className="az-panel-head"><div><small>PROGRAM OLUŞTUR</small><h2>Yeni program taslağı</h2></div><Clapperboard/></div><form className="az-form" onSubmit={e=>action(e,{action:"program.create",title:programTitle,description:programDescription,slug:programTitle.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),duration_seconds:Number(programDuration)})}><label>Program adı<input value={programTitle} onChange={e=>setProgramTitle(e.target.value)} required/></label><label>Açıklama<textarea rows={4} value={programDescription} onChange={e=>setProgramDescription(e.target.value)}/></label><label>Süre (sn)<input type="number" min="60" max="86400" value={programDuration} onChange={e=>setProgramDuration(e.target.value)}/></label><button className="az-primary"><Plus size={16}/> Taslak oluştur</button></form></section><section className="az-panel"><div className="az-panel-head"><div><small>PROGRAM KÜTÜPHANESİ</small><h2>{data?.programs.length||0} program</h2></div><Sparkles/></div>{(data?.programs||[]).map(x=><div className="az-record" key={x.id}><div className="az-record-icon"><Clapperboard/></div><div className="az-record-info"><b>{x.title}</b><small>{x.slug} · {Math.round(x.duration_seconds/60)} dk · {x.ai_generated?"AI":"Manuel"}</small></div><span className="az-status-pill">{x.status}</span></div>)}<p className="az-muted">AI video üretimi henüz bağlanmadı. Anahtar ve sağlayıcı seçilmeden gerçek video üretilmez.</p></section></div>}
+   {tab==="clips"&&<div className="az-clip-library">
+    <section className="az-panel az-clip-library__intro"><div className="az-panel-head"><div><small>KALICI MEDYA ARŞİVİ</small><h2>Yeni klip ekle</h2></div><Film/></div>
+     <p>Buraya eklediğin klip bilgileri Supabase veritabanında kalıcı olarak saklanır. Bu kütüphane şu anda canlı yayın motoruna bağlı değildir; mevcut YouTube yayın akışına hiçbir klip göndermez.</p>
+     {clipError&&<div className="az-error"><CircleAlert size={16}/>{clipError}</div>}{clipNotice&&<div className="az-notice"><CheckCircle2 size={16}/>{clipNotice}</div>}
+     <form className="az-form" onSubmit={saveClip}>
+      <div className="az-form-row"><label>Klip / video adı<input value={clipTitle} onChange={e=>setClipTitle(e.target.value)} maxLength={180} required placeholder="Örn: Vazgeçmez Bu Kalp"/></label><label>Sanatçı<input value={clipArtist} onChange={e=>setClipArtist(e.target.value)} maxLength={120} required placeholder="Sanatçı adı"/></label></div>
+      <label>Şarkı adı<input value={clipSongTitle} onChange={e=>setClipSongTitle(e.target.value)} maxLength={180} required placeholder="Şarkının adı"/></label>
+      <label>Video kaynak adresi<input type="url" value={clipSourceUrl} onChange={e=>setClipSourceUrl(e.target.value)} required placeholder="https://... (YouTube veya doğrudan video bağlantısı)"/></label>
+      <label>Kapak / küçük resim adresi <span className="az-muted">İsteğe bağlı</span><input type="url" value={clipThumbnailUrl} onChange={e=>setClipThumbnailUrl(e.target.value)} placeholder="https://.../kapak.jpg"/></label>
+      <div className="az-form-row"><label>Süre (saniye)<input type="number" min="0" max="86400" step="1" value={clipDuration} onChange={e=>setClipDuration(e.target.value)}/></label><label>Açıklama / not<input value={clipNotes} onChange={e=>setClipNotes(e.target.value)} maxLength={2000} placeholder="Albüm, yıl, telif veya yayın notu"/></label></div>
+      <button className="az-primary" disabled={clipSaving}><Plus size={16}/>{clipSaving?"Kütüphaneye kaydediliyor…":"KALICI OLARAK KAYDET"}</button>
+     </form>
+    </section>
+    <section className="az-panel"><div className="az-panel-head"><div><small>VERİTABANINDA SAKLANANLAR</small><h2>{clipItems.length} kayıt</h2></div><button onClick={()=>void loadClipLibrary()} disabled={clipLoading}><RefreshCw size={15}/>{clipLoading?"Yükleniyor":"Yenile"}</button></div>
+     <div className="az-record-list">{clipItems.map(item=><article className="az-record az-clip-library__item" key={item.id}>
+      <div className="az-record-icon">{item.thumbnail_url?<img src={item.thumbnail_url} alt="" loading="lazy"/>:<Film/>}</div>
+      <div className="az-record-info"><b>{item.artist} — {item.song_title}</b><small>{item.title} · {item.duration_seconds?Math.floor(item.duration_seconds/60)+":"+String(item.duration_seconds%60).padStart(2,"0"):"Süre girilmedi"} · {new Date(item.created_at).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"})}</small><a href={item.source_url} target="_blank" rel="noreferrer">Kaynak bağlantısını aç</a></div>
+      <button className="az-mini" onClick={()=>void removeClip(item.id)}>Sil</button>
+     </article>)}{!clipLoading&&clipItems.length===0&&<Empty>Henüz klip eklenmedi. Eklediğin kayıtlar bu listede kalıcı olarak tutulur.</Empty>}{clipLoading&&<Empty>Kütüphane yükleniyor…</Empty>}</div>
+     <p className="az-muted">Yayın motoruna bağlama işlemi, sen ayrıca istediğini söyleyene kadar kapalı kalır.</p>
+    </section>
+   </div>}
    {tab==="archive"&&<section className="az-panel"><div className="az-panel-head"><div><small>GÜNLÜK VE SAATLİK YAYIN KAYITLARI</small><h2>Arşiv yönetimi</h2></div><Archive/></div><div className="az-archive-table"><div className="az-table-head"><span>Yayın</span><span>Tarih</span><span>Durum</span><span>Boyut</span><span>Dosya</span></div>{(data?.recordings||[]).map(x=><div className="az-table-row" key={x.id}><b>{x.title}<small>{x.recording_type}</small></b><span>{fmtDate(x.started_at)}</span><span>{x.status}</span><span>{fmtBytes(x.byte_size)}</span><span>{x.storage_url?<a href={x.storage_url} target="_blank" rel="noreferrer">İzle / indir</a>:"Dosya yok"}</span></div>)}</div><h3 className="az-subhead">Saatlik kesitler · {data?.segments.length||0}</h3>{(data?.segments||[]).slice(0,30).map(x=><div className="az-record" key={x.id}><div className="az-record-info"><b>{x.title}</b><small>{fmtDate(x.started_at)} · {fmtBytes(x.byte_size)}</small></div>{x.storage_url?<a className="az-mini active" href={x.storage_url} target="_blank" rel="noreferrer">Aç</a>:<span>{x.status}</span>}</div>)}</section>}
    <footer className="az-admin-footer"><span>AZMET TV® · BROADCAST OPERATIONS</span><span>Türkiye saati · {new Date().toLocaleString("tr-TR",{timeZone:"Europe/Istanbul"})}</span></footer>
   </section>
