@@ -1711,3 +1711,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .live-screen .azmet-tv-native-ticker__track {font-size:5px!important}
   .live-screen .azmet-tv-native-ticker__group {gap:5px!important;animation-duration:20s!important}
 }
+
+
+/* Keep the clip lower-third safely above the new full-width channel ticker. */
+.live-screen .azmet-tv-native-lower-third {
+  bottom:calc(clamp(25px,9.2%,48px) + clamp(22px,5.4%,34px))!important;
+}
+@media(max-width:760px) {
+  .live-screen .azmet-tv-native-lower-third {
+    bottom:42px!important;
+    left:5px!important;
+    right:5px!important;
+    min-height:46px!important;
+  }
+  .live-screen .azmet-tv-native-ticker__sources {
+    display:none!important;
+  }
+}
