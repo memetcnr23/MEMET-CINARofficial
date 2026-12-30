@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
+import PublicComments from "@/components/public-comments";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  Activity, Archive, ArrowUpRight, BadgeCheck, Bell, CalendarDays, CalendarRange, Camera, Captions, Check, CloudSun,
+  Activity, Archive, ArrowUpRight, BadgeCheck, Bell, CalendarDays, CalendarRange, Camera, Captions, Check, CloudSun, MessageCircle,
   ChevronDown, ChevronRight, Clock3, Disc3, ExternalLink, Expand, Heart,
   Home, Info, ListMusic, Menu, Mic2, MonitorPlay, Music2, Newspaper, Pause, Play,
   Radio, Search, Settings, Share2, Signal, Sparkles, Trophy, UserCircle2,
@@ -144,6 +145,7 @@ const navItems = [
   { label: "İletişim", href: "/iletisim", icon: Camera },
   { label: "Klip Arşivi", href: "/klip-arsivi", icon: Disc3 },
   { label: "Haberler", href: "/haberler", icon: Newspaper },
+  { label: "Yorumlar", href: "/yorumlar", icon: MessageCircle },
   { label: "Hava Durumu", href: "/hava-durumu", icon: CloudSun },
   { label: "Etkinlikler", href: "/etkinlikler", icon: CalendarRange },
   { label: "İstatistik Merkezi", href: "/istatistikler", icon: Activity },
@@ -326,7 +328,7 @@ export default function BroadcastApp() {
   const supportedPaths = new Set([
     "/", "/canli-yayin", "/yayin-akisi", "/programlar", "/muzik-listeleri",
     "/sanatcilar", "/klip-arsivi", "/istatistikler", "/hava-durumu", "/haberler",
-    "/etkinlikler", "/iletisim", "/hakkimizda", "/gizlilik-politikasi",
+    "/etkinlikler", "/yorumlar", "/iletisim", "/hakkimizda", "/gizlilik-politikasi",
     "/cerez-politikasi", "/kullanim-kosullari", "/reklam-ve-gelir", "/profil"
   ]);
   // TV browsers sometimes restore stale or malformed deep links. Always recover to the home screen.
@@ -386,7 +388,8 @@ export default function BroadcastApp() {
   const [newsError, setNewsError] = useState("");
   const [newsUpdatedAt, setNewsUpdatedAt] = useState("");
 
-  const [localVisitTotal, setLocalVisitTotal] = useState(0);
+  const [publicAnalytics, setPublicAnalytics] = useState<{totalViews:number;uniqueSessions:number;viewsLast24h:number;viewsLast7d:number;popularPages:Array<{path:string;views:number}>;updatedAt:string}|null>(null);
+  const [publicAnalyticsError, setPublicAnalyticsError] = useState("");
 
   const activeNationalDay = getActiveNationalDay(clock);
   const clips = nowPlaying?.clips || [];
@@ -1213,6 +1216,24 @@ export default function BroadcastApp() {
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [pathname]);
 
+  useEffect(() => {
+    if (pathname !== "/istatistikler") return;
+    let cancelled = false;
+    const loadAnalytics = async () => {
+      try {
+        const response = await fetch("/api/public-analytics", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Analitik verisi alınamadı.");
+        if (!cancelled) { setPublicAnalytics(data); setPublicAnalyticsError(""); }
+      } catch (error) {
+        if (!cancelled) setPublicAnalyticsError(error instanceof Error ? error.message : "Analitik verisine ulaşılamadı.");
+      }
+    };
+    void loadAnalytics();
+    const timer = window.setInterval(loadAnalytics, 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [pathname]);
+
   const visibleArtists = useMemo(() => {
     const query = directorySearch.trim().toLocaleLowerCase("tr-TR");
     return artists.filter((artist) => !query || (artist.name + " " + (artist.genre || "")).toLocaleLowerCase("tr-TR").includes(query));
@@ -1566,23 +1587,19 @@ export default function BroadcastApp() {
       {filteredClips.length ? <div className="clip-grid archive-grid">{filteredClips.map(renderClipCard)}</div> : <div className="empty-state"><Search size={34} /><b>Aradığın klip bulunamadı</b><span>Başka bir sanatçı veya kategori deneyebilirsin.</span><button onClick={() => { setSearchQuery(""); setSelectedCategory("Tümü"); setSelectedFormat("Tümü"); }}>Filtreleri temizle</button></div>}
     </>;
   } else if (pathname === "/istatistikler") {
-    const dayKey = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-    let todayVisits = 0;
-    try { const saved = JSON.parse(localStorage.getItem("cnr-tv-analytics-v1") || "{}"); todayVisits = Number(saved.days?.[dayKey] || 0); } catch {}
     content = <>
-      {pageHeading("AZMET DATA CENTER", "İstatistik Merkezi", "AzMet TV platformunun bu tarayıcıda ölçülen kullanım verileri.")}
-      <div className="stats-live-strip"><span><i /> VERİ AKIŞI AKTİF</span><small>Son güncelleme: {clock.toLocaleTimeString("tr-TR")}</small></div>
+      {pageHeading("AZMET DATA CENTER", "İstatistik Merkezi", "AzMet TV platformunun bütün ziyaretçilerden toplanan sunucu analitiği.")}
+      <div className="stats-live-strip"><span><i /> GERÇEK ZİYARET VERİSİ</span><small>{publicAnalytics?.updatedAt ? "Son güncelleme: "+new Date(publicAnalytics.updatedAt).toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul"}) : "Veritabanı kontrol ediliyor"}</small></div>
+      {publicAnalyticsError && <div className="news-error"><Info size={17}/>{publicAnalyticsError}</div>}
       <div className="stats-grid">
-        <article className="stats-card stats-primary"><span>TOPLAM ZİYARET</span><b>{localVisitTotal.toLocaleString("tr-TR")}</b><small>Bu tarayıcıda kaydedilen toplam sayfa ziyareti</small><Activity /></article>
-        <article className="stats-card"><span>BUGÜNKÜ ZİYARET</span><b>{todayVisits.toLocaleString("tr-TR")}</b><small>Türkiye saatiyle bugün</small><Clock3 /></article>
-        <article className="stats-card"><span>KLİP KATALOĞU</span><b>{clips.length.toLocaleString("tr-TR")}</b><small>Yayın kataloğundaki kayıt</small><Disc3 /></article>
-        <article className="stats-card"><span>SANATÇI DİZİNİ</span><b>{artists.length.toLocaleString("tr-TR")}</b><small>Yüklenen sanatçı profili</small><Users /></article>
+        <article className="stats-card stats-primary"><span>TOPLAM SAYFA GÖRÜNTÜLEME</span><b>{publicAnalytics ? Number(publicAnalytics.totalViews).toLocaleString("tr-TR") : "—"}</b><small>Tüm cihazlarda kaydedilen toplam ziyaret</small><Activity /></article>
+        <article className="stats-card"><span>TEKİL OTURUMLAR</span><b>{publicAnalytics ? Number(publicAnalytics.uniqueSessions).toLocaleString("tr-TR") : "—"}</b><small>Anonim oturum kimliğiyle ölçülür</small><Users /></article>
+        <article className="stats-card"><span>SON 24 SAAT</span><b>{publicAnalytics ? Number(publicAnalytics.viewsLast24h).toLocaleString("tr-TR") : "—"}</b><small>Türkiye saatiyle son 24 saat</small><Clock3 /></article>
+        <article className="stats-card"><span>SON 7 GÜN</span><b>{publicAnalytics ? Number(publicAnalytics.viewsLast7d).toLocaleString("tr-TR") : "—"}</b><small>Son bir haftanın görüntülemesi</small><CalendarDays /></article>
       </div>
-      <div className="stats-panel"><div className="stats-panel-head"><div><span className="eyebrow">SİSTEM DURUMU</span><h2>Platform göstergeleri</h2></div><span className="stats-status">CANLI</span></div>
-        <div className="stats-row"><span>Yayın kataloğu</span><b>{nowPlaying ? "Bağlı" : "Veri bekleniyor"}</b><i className={nowPlaying ? "ok" : ""}/></div>
-        <div className="stats-row"><span>Sanatçı veritabanı</span><b>{artists.length ? "Veri alındı" : "Veri bekleniyor"}</b><i className={artists.length ? "ok" : ""}/></div>
-        <div className="stats-row"><span>Site analitiği</span><b>Tarayıcı içi ölçüm</b><i className="ok"/></div>
-        <p className="stats-disclaimer">Not: Bu ekrandaki ziyaret sayıları yalnızca bu cihazın/tarayıcının yerel kayıtlarıdır; tüm ziyaretçileri temsil eden sunucu analitiği değildir.</p>
+      <div className="stats-panel"><div className="stats-panel-head"><div><span className="eyebrow">SİTE PERFORMANSI</span><h2>En çok görüntülenen sayfalar</h2></div><span className="stats-status">{publicAnalytics ? "CANLI VERİ" : "VERİ BEKLENİYOR"}</span></div>
+        {publicAnalytics?.popularPages?.length ? publicAnalytics.popularPages.map((page,index)=><div className="stats-row" key={page.path}><span><b>{String(index+1).padStart(2,"0")}</b> {page.path}</span><b>{Number(page.views).toLocaleString("tr-TR")}</b><i className="ok"/></div>) : <div className="news-loading"><Activity/> Sayfa istatistikleri yükleniyor…</div>}
+        <p className="stats-disclaimer">Veriler Supabase sunucusunda saklanan anonim sayfa görüntülemelerinden hesaplanır; yalnızca bu cihazın kayıtları değildir.</p>
       </div>
     </>;
   } else if (pathname === "/hava-durumu") {
@@ -1615,6 +1632,11 @@ export default function BroadcastApp() {
       </article>)}</div>
       <AdPlacement className="cnr-ad-news-mid" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_NEWS || ""} label="Sponsorlu içerik" format="horizontal" />
       <div className="newsroom-foot"><Bell size={20}/><div><b>Haber kaynağı şeffaflığı</b><span>Başlıklar TRT Haber, BBC News Türkçe, Anadolu Ajansı ve NTV RSS akışlarından derlenir; içeriklerin telif ve yayın sorumluluğu ilgili kaynaklara aittir.</span></div><span className="newsroom-live">EDİTORYAL</span></div>
+    </>;
+  } else if (pathname === "/yorumlar") {
+    content = <>
+      {pageHeading("AZMET TV® · TOPLULUK", "İzleyici yorumları", "AzMet TV izleyicilerinin herkese açık yorumları. Paylaşılan yorumlar veritabanında kalıcı olarak saklanır.")}
+      <PublicComments />
     </>;
   } else if (pathname === "/etkinlikler") {
     content = <>
