@@ -1601,154 +1601,325 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 
 
-/* AZMET TV® broadcast ticker — live weather, FX and gold strip. */
-.live-screen .azmet-tv-native-ticker {
-  z-index:30!important;
-  height:clamp(25px,6.1%,38px)!important;
-  gap:clamp(4px,.65vw,10px)!important;
-  background:linear-gradient(100deg,#a90818 0%,#ee3437 11%,#f5f5f6 11.3%,#d7d9dd 83%,#a80017 83.3%,#f02d34 100%)!important;
+/* AzMet TV® reference-matched broadcast strip.
+   Five fixed broadcast zones, bevel cuts, live clock, scrolling data crawl. */
+.live-screen .azmet-tv-reference-strip {
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  z-index:42!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:clamp(32px,6.2%,58px)!important;
+  padding:7px 0 0!important;
+  display:grid!important;
+  grid-template-columns:11.8% 14.8% minmax(0,1fr) 5.4% 15.2%!important;
+  align-items:stretch!important;
+  gap:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  isolation:isolate!important;
 }
-.live-screen .azmet-tv-native-ticker__weather {
-  flex:0 0 auto!important;
+.live-screen .azmet-tv-reference-strip::before {
+  content:""!important;
+  position:absolute!important;
+  left:6.5%!important;
+  right:8.2%!important;
+  top:2px!important;
+  height:2px!important;
+  background:linear-gradient(90deg,transparent 0%,#8f0a12 5%,#e31b22 23%,#ff5145 48%,#f8f8f8 51%,#e32629 55%,#9c1018 94%,transparent 100%)!important;
+  box-shadow:0 0 5px rgba(255,34,38,.65)!important;
+  pointer-events:none!important;
+}
+.live-screen .azmet-tv-reference-strip::after {
+  content:""!important;
+  position:absolute!important;
+  left:6.5%!important;
+  top:0!important;
+  width:30px!important;
+  height:8px!important;
+  background:linear-gradient(90deg,#9e0711,#f3292d 72%,transparent)!important;
+  clip-path:polygon(0 0,84% 100%,100% 100%,35% 0)!important;
+  pointer-events:none!important;
+}
+.live-screen .azmet-tv-reference-strip__time,
+.live-screen .azmet-tv-reference-strip__weather,
+.live-screen .azmet-tv-reference-strip__marquee,
+.live-screen .azmet-tv-reference-strip__equalizer,
+.live-screen .azmet-tv-reference-strip__live {
+  position:relative!important;
+  box-sizing:border-box!important;
+  min-width:0!important;
   height:100%!important;
-  min-width:clamp(76px,13.5%,190px)!important;
   display:flex!important;
   align-items:center!important;
-  justify-content:center!important;
-  gap:clamp(3px,.5vw,8px)!important;
-  padding:0 clamp(4px,.65vw,9px)!important;
-  border-right:1px solid rgba(0,0,0,.25)!important;
-  color:#15171a!important;
-  background:linear-gradient(100deg,rgba(255,255,255,.12),rgba(255,255,255,.56))!important;
-  overflow:hidden!important;
 }
-.live-screen .azmet-tv-native-ticker__weather-icon {
-  flex:0 0 auto!important;
-  font-size:clamp(12px,1.45vw,20px)!important;
+.live-screen .azmet-tv-reference-strip__time {
+  z-index:5!important;
+  justify-content:center!important;
+  margin-right:-9px!important;
+  padding:0 13px 0 5px!important;
+  border:1px solid rgba(255,104,104,.78)!important;
+  border-bottom:2px solid #85000c!important;
+  border-radius:5px 7px 5px 4px!important;
+  clip-path:polygon(8% 0,100% 0,91% 100%,0 100%,0 18%)!important;
+  color:#fff!important;
+  background:linear-gradient(112deg,#f44138 0%,#d30a1a 48%,#970011 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 2px 7px rgba(0,0,0,.6),0 0 8px rgba(235,20,31,.3)!important;
+  font-size:clamp(11px,1.55vw,25px)!important;
   line-height:1!important;
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))!important;
-}
-.live-screen .azmet-tv-native-ticker__weather-copy {
-  min-width:0!important;
-  display:flex!important;
-  flex-direction:column!important;
-  justify-content:center!important;
-  gap:1px!important;
-  line-height:1.02!important;
-  white-space:nowrap!important;
-}
-.live-screen .azmet-tv-native-ticker__weather-copy b {
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  font-size:clamp(5px,.62vw,8px)!important;
-  font-weight:950!important;
-  letter-spacing:.045em!important;
-}
-.live-screen .azmet-tv-native-ticker__weather-copy strong {
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  font-size:clamp(7px,.9vw,12px)!important;
   font-weight:950!important;
   font-style:italic!important;
+  letter-spacing:.015em!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.55)!important;
+  white-space:nowrap!important;
 }
-.live-screen .azmet-tv-native-ticker__sources {
+.live-screen .azmet-tv-reference-strip__weather {
+  z-index:4!important;
+  justify-content:flex-start!important;
+  gap:clamp(5px,.85vw,13px)!important;
+  margin-left:-2px!important;
+  margin-right:-8px!important;
+  padding:0 clamp(10px,1.4vw,23px) 0 clamp(13px,1.6vw,25px)!important;
+  clip-path:polygon(7% 0,100% 0,94% 100%,0 100%,0 14%)!important;
+  color:#f7f7f8!important;
+  background:linear-gradient(105deg,#111216 0%,#28292d 52%,#111216 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(0,0,0,.55)!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+}
+.live-screen .azmet-tv-reference-strip__weather svg {
+  flex:0 0 auto!important;
+  width:clamp(20px,2.45vw,39px)!important;
+  height:auto!important;
+  fill:none!important;
+  stroke:#f4f5f7!important;
+  stroke-width:3.1!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))!important;
+}
+.live-screen .azmet-tv-reference-strip__weather span {
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  color:#f5f5f6!important;
+  font-size:clamp(9px,1.12vw,18px)!important;
+  font-weight:900!important;
+  font-style:italic!important;
+  letter-spacing:.005em!important;
+  text-shadow:0 1px 2px #000!important;
+  white-space:nowrap!important;
+}
+.live-screen .azmet-tv-reference-strip__marquee {
+  z-index:3!important;
+  min-width:0!important;
+  justify-content:flex-start!important;
+  margin-left:-6px!important;
+  margin-right:-6px!important;
+  padding:0 clamp(20px,2.1vw,34px)!important;
+  clip-path:polygon(3.5% 0,100% 0,96.5% 100%,0 100%)!important;
+  border:1px solid rgba(255,255,255,.86)!important;
+  border-top-color:#fff!important;
+  border-bottom:2px solid #74777c!important;
+  color:#141519!important;
+  background:linear-gradient(180deg,#ffffff 0%,#f0f1f2 42%,#c9cbd0 100%)!important;
+  box-shadow:inset 0 1px 0 #fff,0 2px 7px rgba(0,0,0,.55)!important;
+  overflow:hidden!important;
+}
+.live-screen .azmet-tv-reference-strip__marquee::before {
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.6) 48%,transparent 56%)!important;
+  opacity:.4!important;
+  pointer-events:none!important;
+}
+.live-screen .azmet-tv-reference-strip__marquee-track {
+  position:relative!important;
+  z-index:1!important;
   flex:0 0 auto!important;
   display:flex!important;
   align-items:center!important;
-  gap:clamp(2px,.35vw,5px)!important;
-  padding:0 clamp(2px,.35vw,5px)!important;
-  white-space:nowrap!important;
+  width:max-content!important;
+  height:100%!important;
+  animation:azmetReferenceMarquee 42s linear infinite!important;
+  will-change:transform!important;
 }
-.live-screen .azmet-tv-native-ticker__sources a {
-  color:#25262a!important;
-  font-size:clamp(5px,.52vw,7px)!important;
-  line-height:1!important;
-  font-weight:950!important;
-  letter-spacing:.02em!important;
-  text-decoration:underline!important;
-  text-underline-offset:1px!important;
-  opacity:.82!important;
-}
-.live-screen .azmet-tv-native-ticker__equalizer {
+.live-screen .azmet-tv-reference-strip__message {
+  flex:0 0 auto!important;
   display:flex!important;
   align-items:center!important;
-  gap:2px!important;
-  height:52%!important;
-  margin-left:clamp(2px,.3vw,5px)!important;
+  gap:clamp(8px,1.05vw,17px)!important;
+  width:max-content!important;
+  padding-right:clamp(24px,3vw,48px)!important;
+  color:#16171b!important;
+  font-size:clamp(9px,.98vw,17px)!important;
+  line-height:1!important;
+  font-weight:950!important;
+  font-style:italic!important;
+  letter-spacing:-.018em!important;
+  white-space:nowrap!important;
 }
-.live-screen .azmet-tv-native-ticker__equalizer i {
-  width:2px!important;
-  height:45%!important;
-  border-radius:2px!important;
+.live-screen .azmet-tv-reference-strip__message span,
+.live-screen .azmet-tv-reference-strip__message i,
+.live-screen .azmet-tv-reference-strip__message a {
+  flex:0 0 auto!important;
+  color:inherit!important;
+}
+.live-screen .azmet-tv-reference-strip__message i {
+  font-size:1.05em!important;
+  font-style:normal!important;
+  font-weight:1000!important;
+}
+.live-screen .azmet-tv-reference-strip__message a {
+  text-decoration:underline!important;
+  text-underline-offset:2px!important;
+}
+.live-screen .azmet-tv-reference-strip__marquee:hover .azmet-tv-reference-strip__marquee-track {
+  animation-play-state:paused!important;
+}
+.live-screen .azmet-tv-reference-strip__equalizer {
+  z-index:5!important;
+  justify-content:center!important;
+  gap:clamp(2px,.24vw,4px)!important;
+  margin-left:-4px!important;
+  margin-right:-8px!important;
+  padding:0 8px 0 4px!important;
+  clip-path:polygon(17% 0,100% 0,84% 100%,0 100%)!important;
+  background:linear-gradient(110deg,#151619,#08090b 75%,#242529)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.65)!important;
+}
+.live-screen .azmet-tv-reference-strip__equalizer i {
+  flex:0 0 clamp(2px,.27vw,4px)!important;
+  display:block!important;
+  height:40%!important;
+  min-height:5px!important;
+  border-radius:1px 1px 0 0!important;
+  background:linear-gradient(180deg,#fff 0%,#d8dce2 65%,#9299a2 100%)!important;
+  box-shadow:0 0 5px rgba(255,255,255,.55)!important;
+  transform-origin:50% 100%!important;
+  animation:azmetReferenceBars 570ms ease-in-out infinite alternate!important;
+}
+.live-screen .azmet-tv-reference-strip__equalizer i:nth-child(2n) {animation-duration:410ms!important}
+.live-screen .azmet-tv-reference-strip__equalizer i:nth-child(3n) {animation-duration:760ms!important}
+.live-screen .azmet-tv-reference-strip__equalizer i:nth-child(4n) {animation-duration:490ms!important}
+.live-screen .azmet-tv-reference-strip__equalizer i:nth-child(5n) {animation-duration:880ms!important}
+.live-screen .azmet-tv-reference-strip__live {
+  z-index:6!important;
+  justify-content:center!important;
+  gap:clamp(5px,.7vw,11px)!important;
+  margin-left:-5px!important;
+  padding:0 clamp(6px,.85vw,14px) 0 clamp(11px,1.4vw,22px)!important;
+  clip-path:polygon(12% 0,100% 0,94% 100%,0 100%)!important;
+  border:1px solid rgba(255,108,108,.83)!important;
+  border-bottom:2px solid #83000c!important;
+  border-radius:5px 5px 5px 4px!important;
+  color:#fff!important;
+  background:linear-gradient(105deg,#8e0011 0%,#dc091c 48%,#ef3334 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.55),0 0 10px rgba(230,16,29,.26)!important;
+  font-size:clamp(9px,1.35vw,21px)!important;
+  line-height:1!important;
+  font-weight:950!important;
+  font-style:italic!important;
+  letter-spacing:.015em!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.55)!important;
+  white-space:nowrap!important;
+}
+.live-screen .azmet-tv-reference-strip__live-dot {
+  position:relative!important;
+  flex:0 0 auto!important;
+  width:clamp(6px,.85vw,12px)!important;
+  height:clamp(6px,.85vw,12px)!important;
+  border-radius:50%!important;
   background:#fff!important;
-  box-shadow:0 0 5px rgba(255,255,255,.8)!important;
-  animation:azmetEqualizer 620ms ease-in-out infinite alternate!important;
+  box-shadow:0 0 5px rgba(255,255,255,.9)!important;
+  animation:azmetReferenceLive 1.35s ease-in-out infinite!important;
 }
-.live-screen .azmet-tv-native-ticker__equalizer i:nth-child(2n) {animation-duration:420ms!important}
-.live-screen .azmet-tv-native-ticker__equalizer i:nth-child(3n) {animation-duration:820ms!important}
+@keyframes azmetReferenceMarquee {
+  from {transform:translateX(0)}
+  to {transform:translateX(-50%)}
+}
+@keyframes azmetReferenceBars {
+  from {height:18%;opacity:.72}
+  to {height:94%;opacity:1}
+}
+@keyframes azmetReferenceLive {
+  0%,100% {opacity:1;box-shadow:0 0 5px rgba(255,255,255,.85)}
+  50% {opacity:.42;box-shadow:0 0 12px rgba(255,255,255,1)}
+}
 @media(max-width:760px) {
-  .live-screen .azmet-tv-native-ticker {
-    z-index:30!important;
-    height:22px!important;
-    gap:2px!important;
-    padding:0 4px!important;
+  .live-screen .azmet-tv-reference-strip {
+    height:32px!important;
+    padding-top:5px!important;
+    grid-template-columns:21% 22% minmax(0,1fr) 8% 17%!important;
   }
-  .live-screen .azmet-tv-native-ticker__weather {
-    min-width:86px!important;
-    max-width:86px!important;
+  .live-screen .azmet-tv-reference-strip::before {top:1px!important;height:1px!important}
+  .live-screen .azmet-tv-reference-strip::after {height:6px!important}
+  .live-screen .azmet-tv-reference-strip__time {
+    margin-right:-5px!important;
+    padding:0 6px 0 3px!important;
+    font-size:clamp(10px,3vw,13px)!important;
+  }
+  .live-screen .azmet-tv-reference-strip__weather {
     gap:3px!important;
-    padding:0 3px!important;
+    margin-right:-4px!important;
+    padding:0 4px 0 8px!important;
   }
-  .live-screen .azmet-tv-native-ticker__weather-icon {font-size:11px!important}
-  .live-screen .azmet-tv-native-ticker__weather-copy b {font-size:5px!important}
-  .live-screen .azmet-tv-native-ticker__weather-copy strong {font-size:6.5px!important}
-  .live-screen .azmet-tv-native-ticker__sources {gap:2px!important;padding:0 1px!important}
-  .live-screen .azmet-tv-native-ticker__sources a {font-size:4.5px!important}
-  .live-screen .azmet-tv-native-ticker__equalizer {height:48%!important;gap:1px!important}
-  .live-screen .azmet-tv-native-ticker__equalizer i {width:1.5px!important}
-  .live-screen .azmet-tv-native-ticker__live {gap:2px!important;padding:0 4px!important;font-size:5px!important}
-  .live-screen .azmet-tv-native-ticker__clock {min-width:34px!important;font-size:7.5px!important}
-  .live-screen .azmet-tv-native-ticker__track {font-size:5px!important}
-  .live-screen .azmet-tv-native-ticker__group {gap:5px!important;animation-duration:20s!important}
+  .live-screen .azmet-tv-reference-strip__weather svg {width:20px!important;min-width:20px!important}
+  .live-screen .azmet-tv-reference-strip__weather span {
+    font-size:clamp(6px,1.8vw,8px)!important;
+    letter-spacing:-.025em!important;
+  }
+  .live-screen .azmet-tv-reference-strip__marquee {
+    margin-left:-4px!important;
+    margin-right:-4px!important;
+    padding:0 9px!important;
+  }
+  .live-screen .azmet-tv-reference-strip__message {
+    gap:7px!important;
+    font-size:clamp(6px,1.75vw,7.5px)!important;
+    padding-right:18px!important;
+  }
+  .live-screen .azmet-tv-reference-strip__equalizer {
+    gap:1.5px!important;
+    margin-left:-2px!important;
+    margin-right:-4px!important;
+    padding:0 4px 0 2px!important;
+  }
+  .live-screen .azmet-tv-reference-strip__equalizer i {
+    flex-basis:1.5px!important;
+    min-height:4px!important;
+  }
+  .live-screen .azmet-tv-reference-strip__live {
+    gap:3px!important;
+    margin-left:-3px!important;
+    padding:0 3px 0 7px!important;
+    font-size:clamp(5.5px,1.75vw,7px)!important;
+    letter-spacing:-.025em!important;
+  }
+  .live-screen .azmet-tv-reference-strip__live-dot {
+    width:5px!important;
+    height:5px!important;
+  }
 }
-
-
-/* Keep the clip lower-third safely above the new full-width channel ticker. */
+@media(prefers-reduced-motion:reduce) {
+  .live-screen .azmet-tv-reference-strip__marquee-track,
+  .live-screen .azmet-tv-reference-strip__equalizer i,
+  .live-screen .azmet-tv-reference-strip__live-dot {
+    animation:none!important;
+  }
+}
+/* Keep the live music lower-third above the reference-matched channel strip. */
 .live-screen .azmet-tv-native-lower-third {
-  bottom:calc(clamp(25px,9.2%,48px) + clamp(22px,5.4%,34px))!important;
+  bottom:calc(clamp(32px,6.2%,58px) + clamp(25px,9.2%,48px))!important;
 }
 @media(max-width:760px) {
   .live-screen .azmet-tv-native-lower-third {
-    bottom:42px!important;
+    bottom:39px!important;
     left:5px!important;
     right:5px!important;
     min-height:46px!important;
-  }
-  .live-screen .azmet-tv-native-ticker__sources {
-    display:none!important;
-  }
-}
-
-
-.live-screen .azmet-tv-native-ticker__group a {
-  flex:0 0 auto!important;
-  color:inherit!important;
-  font:inherit!important;
-  font-weight:950!important;
-  text-decoration:underline!important;
-  text-underline-offset:2px!important;
-  opacity:.86!important;
-}
-@media(max-width:760px) {
-  .live-screen .azmet-tv-native-ticker__group span:nth-of-type(n+4),
-  .live-screen .azmet-tv-native-ticker__group i:nth-of-type(n+3) {
-    display:inline!important;
-  }
-  .live-screen .azmet-tv-native-ticker__group a {
-    display:inline!important;
-    font-size:5px!important;
-  }
-  .live-screen .azmet-tv-native-ticker__track {
-    font-size:5px!important;
   }
 }
