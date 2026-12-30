@@ -1448,7 +1448,10 @@ export default function BroadcastApp() {
                   <span>HİT ŞARKILAR</span><i>•</i>
                   <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
                   <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span>
+                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span><i>•</i>
+                  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">HAVA: OPEN-METEO</a><i>•</i>
+                  <a href={marketData?.usd?.sourceUrl || "https://www.frankfurter.dev/"} target="_blank" rel="noreferrer">KUR: FRANKFURTER</a><i>•</i>
+                  <a href={marketData?.gold?.sourceUrl || "https://turkpidya.com/gold-prices/?utm_source=api&utm_medium=credit&utm_campaign=gold&utm_content=azmettv"} target="_blank" rel="noreferrer">ALTIN: TURKPIDYA</a>
                 </div>
                 <div className="azmet-tv-native-ticker__group" aria-hidden="true">
                   <span>AZMET TV®</span><i>•</i>
@@ -1456,7 +1459,8 @@ export default function BroadcastApp() {
                   <span>HİT ŞARKILAR</span><i>•</i>
                   <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
                   <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span>
+                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span><i>•</i>
+                  <span>HAVA: OPEN-METEO · KUR: FRANKFURTER · ALTIN: TURKPIDYA</span>
                 </div>
               </div>
               <div className="azmet-tv-native-ticker__sources">
