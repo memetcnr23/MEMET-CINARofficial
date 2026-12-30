@@ -9,8 +9,8 @@ export async function GET() {
   const headers = { apikey: key, Authorization: "Bearer " + key };
   try {
     const [dailyResponse, segmentsResponse] = await Promise.all([
-      fetch(url + "/rest/v1/azmet_tv_recordings?select=id,recording_type,title,recording_date,started_at,ended_at,status,storage_url,hls_manifest_url,byte_size,duration_seconds&status=eq.completed&is_public=eq.true&order=recording_date.desc,started_at.desc&limit=180", { headers, cache: "no-store" }),
-      fetch(url + "/rest/v1/azmet_tv_recording_segments?select=id,recording_id,segment_type,title,started_at,ended_at,storage_url,byte_size,duration_seconds,status&status=eq.completed&is_public=eq.true&order=started_at.desc&limit=1000", { headers, cache: "no-store" })
+      fetch(url + "/rest/v1/azmet_tv_recordings?select=id,recording_type,title,recording_date,started_at,ended_at,status,storage_url,hls_manifest_url,byte_size,duration_seconds,error_message&status=in.(recording,processing,completed,failed)&is_public=eq.true&order=recording_date.desc,started_at.desc&limit=180", { headers, cache: "no-store" }),
+      fetch(url + "/rest/v1/azmet_tv_recording_segments?select=id,recording_id,segment_type,title,started_at,ended_at,storage_url,byte_size,duration_seconds,status,metadata&status=in.(recording,processing,completed,failed)&is_public=eq.true&order=started_at.desc&limit=1000", { headers, cache: "no-store" })
     ]);
     if (!dailyResponse.ok || !segmentsResponse.ok) {
       const failed = !dailyResponse.ok ? dailyResponse : segmentsResponse;
