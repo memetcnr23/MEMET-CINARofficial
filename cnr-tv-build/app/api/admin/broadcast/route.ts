@@ -19,6 +19,29 @@ function adminConfig() {
   return url && key ? { url: url + "/rest/v1", key } : null;
 }
 
+async function adminRpc(functionName: "azmet_tv_admin_broadcast_snapshot" | "azmet_tv_admin_broadcast_action", args: Record<string, unknown> = {}) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/+$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const token = process.env.AZMET_ADMIN_DB_TOKEN;
+  if (!url || !key || !token) throw new Error("SUPABASE_ADMIN_RPC_CONFIG_MISSING");
+  const params = functionName === "azmet_tv_admin_broadcast_snapshot"
+    ? { p_token: token }
+    : { p_token: token, p_action: String(args.action || ""), p_payload: args };
+  const response = await fetch(url + "/rest/v1/rpc/" + functionName, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000)
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    console.error("AzMet admin RPC failed:", response.status, raw.slice(0, 350));
+    throw new Error("Yönetim veritabanı işlemi başarısız (" + response.status + ").");
+  }
+  return raw ? JSON.parse(raw) : null;
+}
+
 function configuredSystem(database: "connected" | "not_configured" | "error") {
   return {
     database,
@@ -86,11 +109,37 @@ function errorResponse(error: unknown) {
 export async function GET() {
   if (!(await isAdminSession())) return json({ error: "Yönetici oturumu gerekli." }, 401);
   if (!adminConfig()) {
-    return json({
-      error: "Veritabanı yönetim anahtarı yapılandırılmamış. SUPABASE_SERVICE_ROLE_KEY veya SUPABASE_SECRET_KEY yalnızca Vercel sunucu ortamına eklenmeli.",
-      code: "DATABASE_ADMIN_KEY_MISSING",
-      system: configuredSystem("not_configured")
-    }, 503);
+    try {
+      const data = await adminRpc("azmet_tv_admin_broadcast_snapshot");
+      const workers = Array.isArray(data?.workers) ? data.workers : [];
+      const latestWorker = workers[0] || null;
+      const lastSeen = latestWorker?.last_seen ? Date.parse(latestWorker.last_seen) : NaN;
+      const workerOnline = Number.isFinite(lastSeen) && Date.now() - lastSeen < 90_000;
+      return json({
+        data,
+        system: {
+          database: "connected",
+          worker: workerOnline ? "online" : "offline",
+          stream: workerOnline ? latestWorker?.stream_status || "unknown" : "offline",
+          recorder: workerOnline ? latestWorker?.recorder_status || "unknown" : "offline",
+          lastHeartbeat: latestWorker?.last_seen || null,
+          aiConfigured: Boolean(process.env.AZMET_AI_API_KEY && process.env.AZMET_AI_MODEL),
+          storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+          workerConfigured: Boolean(process.env.AZMET_BROADCAST_WORKER_TOKEN),
+          adminAuthConfigured: Boolean(process.env.CNR_STATS_PASSWORD && process.env.CNR_STATS_SESSION_SECRET),
+          databaseKeyConfigured: true
+        }
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Yönetim veritabanına ulaşılamadı.";
+      return json({
+        error: message === "SUPABASE_ADMIN_RPC_CONFIG_MISSING"
+          ? "Supabase yönetim RPC anahtarı yapılandırılmamış."
+          : message,
+        code: "DATABASE_ADMIN_RPC_FAILED",
+        system: configuredSystem("error")
+      }, 503);
+    }
   }
   try {
     const [assets, programs, ads, schedule, recordings, segments, workers] = await Promise.all([
@@ -131,6 +180,16 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as Record<string, unknown>;
     const action = text(body.action, 40);
+
+    if (!adminConfig()) {
+      try {
+        const item = await adminRpc("azmet_tv_admin_broadcast_action", { ...body, action });
+        return json(item);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Yönetim işlemi tamamlanamadı.";
+        return json({ error: message, code: "DATABASE_ADMIN_RPC_FAILED" }, 502);
+      }
+    }
 
     if (action === "asset.create") {
       const title = text(body.title);
