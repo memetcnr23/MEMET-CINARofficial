@@ -20,7 +20,7 @@ function adminConfig() {
 }
 
 async function adminRpc(functionName: "azmet_tv_admin_broadcast_snapshot" | "azmet_tv_admin_broadcast_action", args: Record<string, unknown> = {}) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/+$/, "");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const token = process.env.AZMET_ADMIN_DB_TOKEN;
   if (!url || !key || !token) throw new Error("SUPABASE_ADMIN_RPC_CONFIG_MISSING");
