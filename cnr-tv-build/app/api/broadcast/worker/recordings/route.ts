@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     // Start messages are idempotent: a restarted worker reuses the same day/hour row.
     if (!targetId && recordingKey) {
       const lookup = isSegment
-        ? "select=id&metadata->>recording_key=eq." + encodeURIComponent(recordingKey) + "&limit=1"
+        ? "select=id&" + encodeURIComponent("metadata->>recording_key") + "=eq." + encodeURIComponent(recordingKey) + "&limit=1"
         : "select=id&recording_type=eq.daily&recording_date=eq." + encodeURIComponent(recordingDate) + "&limit=1";
       existing = await databaseRequest(cfg, table, lookup) as Array<{ id: string }>;
       targetId = existing[0]?.id || "";
@@ -135,7 +135,8 @@ export async function POST(request: Request) {
       metadata: {
         ...(typeof body.metadata === "object" && body.metadata ? body.metadata as Record<string, unknown> : {}),
         ...(recordingKey ? { recording_key: recordingKey } : {}),
-        ...(objectPath ? { object_path: objectPath } : {})
+        ...(objectPath ? { object_path: objectPath } : {}),
+        ...(status === "failed" && errorMessage ? { error_message: errorMessage } : {})
       }
     };
     const payload: Record<string, unknown> = isSegment
