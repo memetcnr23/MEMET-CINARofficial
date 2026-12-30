@@ -1599,3 +1599,115 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   pointer-events:none!important;
   touch-action:none!important;
 }
+
+
+/* AZMET TV® broadcast ticker — live weather, FX and gold strip. */
+.live-screen .azmet-tv-native-ticker {
+  z-index:30!important;
+  height:clamp(25px,6.1%,38px)!important;
+  gap:clamp(4px,.65vw,10px)!important;
+  background:linear-gradient(100deg,#a90818 0%,#ee3437 11%,#f5f5f6 11.3%,#d7d9dd 83%,#a80017 83.3%,#f02d34 100%)!important;
+}
+.live-screen .azmet-tv-native-ticker__weather {
+  flex:0 0 auto!important;
+  height:100%!important;
+  min-width:clamp(76px,13.5%,190px)!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:clamp(3px,.5vw,8px)!important;
+  padding:0 clamp(4px,.65vw,9px)!important;
+  border-right:1px solid rgba(0,0,0,.25)!important;
+  color:#15171a!important;
+  background:linear-gradient(100deg,rgba(255,255,255,.12),rgba(255,255,255,.56))!important;
+  overflow:hidden!important;
+}
+.live-screen .azmet-tv-native-ticker__weather-icon {
+  flex:0 0 auto!important;
+  font-size:clamp(12px,1.45vw,20px)!important;
+  line-height:1!important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))!important;
+}
+.live-screen .azmet-tv-native-ticker__weather-copy {
+  min-width:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:1px!important;
+  line-height:1.02!important;
+  white-space:nowrap!important;
+}
+.live-screen .azmet-tv-native-ticker__weather-copy b {
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  font-size:clamp(5px,.62vw,8px)!important;
+  font-weight:950!important;
+  letter-spacing:.045em!important;
+}
+.live-screen .azmet-tv-native-ticker__weather-copy strong {
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  font-size:clamp(7px,.9vw,12px)!important;
+  font-weight:950!important;
+  font-style:italic!important;
+}
+.live-screen .azmet-tv-native-ticker__sources {
+  flex:0 0 auto!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:clamp(2px,.35vw,5px)!important;
+  padding:0 clamp(2px,.35vw,5px)!important;
+  white-space:nowrap!important;
+}
+.live-screen .azmet-tv-native-ticker__sources a {
+  color:#25262a!important;
+  font-size:clamp(5px,.52vw,7px)!important;
+  line-height:1!important;
+  font-weight:950!important;
+  letter-spacing:.02em!important;
+  text-decoration:underline!important;
+  text-underline-offset:1px!important;
+  opacity:.82!important;
+}
+.live-screen .azmet-tv-native-ticker__equalizer {
+  display:flex!important;
+  align-items:center!important;
+  gap:2px!important;
+  height:52%!important;
+  margin-left:clamp(2px,.3vw,5px)!important;
+}
+.live-screen .azmet-tv-native-ticker__equalizer i {
+  width:2px!important;
+  height:45%!important;
+  border-radius:2px!important;
+  background:#fff!important;
+  box-shadow:0 0 5px rgba(255,255,255,.8)!important;
+  animation:azmetEqualizer 620ms ease-in-out infinite alternate!important;
+}
+.live-screen .azmet-tv-native-ticker__equalizer i:nth-child(2n) {animation-duration:420ms!important}
+.live-screen .azmet-tv-native-ticker__equalizer i:nth-child(3n) {animation-duration:820ms!important}
+@media(max-width:760px) {
+  .live-screen .azmet-tv-native-ticker {
+    z-index:30!important;
+    height:22px!important;
+    gap:2px!important;
+    padding:0 4px!important;
+  }
+  .live-screen .azmet-tv-native-ticker__weather {
+    min-width:86px!important;
+    max-width:86px!important;
+    gap:3px!important;
+    padding:0 3px!important;
+  }
+  .live-screen .azmet-tv-native-ticker__weather-icon {font-size:11px!important}
+  .live-screen .azmet-tv-native-ticker__weather-copy b {font-size:5px!important}
+  .live-screen .azmet-tv-native-ticker__weather-copy strong {font-size:6.5px!important}
+  .live-screen .azmet-tv-native-ticker__sources {gap:2px!important;padding:0 1px!important}
+  .live-screen .azmet-tv-native-ticker__sources a {font-size:4.5px!important}
+  .live-screen .azmet-tv-native-ticker__equalizer {height:48%!important;gap:1px!important}
+  .live-screen .azmet-tv-native-ticker__equalizer i {width:1.5px!important}
+  .live-screen .azmet-tv-native-ticker__live {gap:2px!important;padding:0 4px!important;font-size:5px!important}
+  .live-screen .azmet-tv-native-ticker__clock {min-width:34px!important;font-size:7.5px!important}
+  .live-screen .azmet-tv-native-ticker__track {font-size:5px!important}
+  .live-screen .azmet-tv-native-ticker__group {gap:5px!important;animation-duration:20s!important}
+}
