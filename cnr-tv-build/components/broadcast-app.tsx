@@ -1430,48 +1430,48 @@ export default function BroadcastApp() {
               className="azmet-native-broadcast-overlay"
               aria-hidden="true"
             />
-            <div className="azmet-tv-native-ticker" aria-label="AzMet TV canlı bilgi bandı">
-              <div className="azmet-tv-native-ticker__clock">
+            <div className="azmet-tv-reference-strip" aria-label="AzMet TV canlı yayın alt şeridi">
+              <div className="azmet-tv-reference-strip__time">
                 {clock.getTime() > 0 ? clock.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }) : "--:--"}
               </div>
-              <div className="azmet-tv-native-ticker__weather">
-                <span className="azmet-tv-native-ticker__weather-icon" aria-hidden="true">☁</span>
-                <span className="azmet-tv-native-ticker__weather-copy">
-                  <b>MALATYA · YEŞİLYURT</b>
-                  <strong>{weatherData ? `${Math.round(weatherData.temperature)}°C · ${broadcastWeatherLabel(weatherData.code)}` : "HAVA VERİSİ BEKLENİYOR"}</strong>
-                </span>
+              <div className="azmet-tv-reference-strip__weather">
+                <svg viewBox="0 0 48 36" aria-hidden="true">
+                  <path d="M13.2 28.5h22.1a9.1 9.1 0 0 0 .2-18.2 13 13 0 0 0-24.7 3.8 7.3 7.3 0 0 0 2.4 14.4Z"/>
+                </svg>
+                <span>MALATYA&nbsp; {weatherData ? Math.round(weatherData.temperature) + "°C" : "—°C"}</span>
               </div>
-              <div className="azmet-tv-native-ticker__track" aria-label="Canlı kanal ve piyasa bilgileri">
-                <div className="azmet-tv-native-ticker__group">
-                  <span>AZMET TV®</span><i>•</i>
-                  <span>EN YENİ TÜRKÇE KLİPLER</span><i>•</i>
-                  <span>HİT ŞARKILAR</span><i>•</i>
-                  <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span><i>•</i>
-                  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">HAVA: OPEN-METEO</a><i>•</i>
-                  <a href={marketData?.usd?.sourceUrl || "https://www.frankfurter.dev/"} target="_blank" rel="noreferrer">KUR: FRANKFURTER</a><i>•</i>
-                  <a href={marketData?.gold?.sourceUrl || "https://turkpidya.com/gold-prices/?utm_source=api&utm_medium=credit&utm_campaign=gold&utm_content=azmettv"} target="_blank" rel="noreferrer">ALTIN: TURKPIDYA</a>
+              <div className="azmet-tv-reference-strip__marquee" aria-label="Kanal duyuruları ve canlı piyasa verileri">
+                <div className="azmet-tv-reference-strip__marquee-track">
+                  <div className="azmet-tv-reference-strip__message">
+                    <span>AzMet TV®</span><i>•</i>
+                    <span>En Yeni Türkçe Klipler</span><i>•</i>
+                    <span>Hit Şarkılar</span><i>•</i>
+                    <span>Özel Programlar</span><i>•</i>
+                    <span>7/24 Müzik</span><i>•</i>
+                    <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                    <span>24 Ayar Gram Altın {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Hava verisi: Open-Meteo</a><i>•</i>
+                    <a href={marketData?.usd?.sourceUrl || "https://www.frankfurter.dev/"} target="_blank" rel="noreferrer">Kur: Frankfurter</a><i>•</i>
+                    <a href={marketData?.gold?.sourceUrl || "https://turkpidya.com/gold-prices/?utm_source=api&utm_medium=credit&utm_campaign=gold&utm_content=azmettv"} target="_blank" rel="noreferrer">Altın: Turkpidya</a>
+                  </div>
+                  <div className="azmet-tv-reference-strip__message" aria-hidden="true">
+                    <span>AzMet TV®</span><i>•</i>
+                    <span>En Yeni Türkçe Klipler</span><i>•</i>
+                    <span>Hit Şarkılar</span><i>•</i>
+                    <span>Özel Programlar</span><i>•</i>
+                    <span>7/24 Müzik</span><i>•</i>
+                    <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                    <span>24 Ayar Gram Altın {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                    <span>Hava verisi: Open-Meteo • Kur: Frankfurter • Altın: Turkpidya</span>
+                  </div>
                 </div>
-                <div className="azmet-tv-native-ticker__group" aria-hidden="true">
-                  <span>AZMET TV®</span><i>•</i>
-                  <span>EN YENİ TÜRKÇE KLİPLER</span><i>•</i>
-                  <span>HİT ŞARKILAR</span><i>•</i>
-                  <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
-                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span><i>•</i>
-                  <span>HAVA: OPEN-METEO · KUR: FRANKFURTER · ALTIN: TURKPIDYA</span>
-                </div>
               </div>
-              <div className="azmet-tv-native-ticker__sources">
-                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" aria-label="Hava durumu kaynağı Open-Meteo">METEO</a>
-                <a href={marketData?.usd?.sourceUrl || "https://www.frankfurter.dev/"} target="_blank" rel="noreferrer">KUR</a>
-                <a href={marketData?.gold?.sourceUrl || "https://turkpidya.com/gold-prices/?utm_source=api&utm_medium=credit&utm_campaign=gold&utm_content=azmettv"} target="_blank" rel="noreferrer">ALTIN</a>
+              <div className="azmet-tv-reference-strip__equalizer" aria-hidden="true">
+                <i/><i/><i/><i/><i/><i/><i/>
               </div>
-              <div className="azmet-tv-native-ticker__live">
-                <i />
+              <div className="azmet-tv-reference-strip__live">
+                <i className="azmet-tv-reference-strip__live-dot"/>
                 <span>CANLI YAYIN</span>
-                <span className="azmet-tv-native-ticker__equalizer" aria-hidden="true"><i/><i/><i/><i/><i/></span>
               </div>
             </div>
           </div>
