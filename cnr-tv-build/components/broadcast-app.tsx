@@ -47,6 +47,12 @@ type NowPlaying = {
   clips: Clip[];
   playlistDurationSeconds: number;
 };
+type MarketData = {
+  updatedAt: string;
+  usd: null | { rate: number; date: string; previousRate: number | null; changePercent: number | null; direction: "up" | "down" | "flat" | "unknown"; source: string; sourceUrl: string };
+  gold: null | { name: string; buy: number; sell: number; changePercent: number | null; changeAmount: number | null; date: string; source: string; sourceUrl: string };
+  errors?: string[];
+};
 type YTPlayer = {
   loadVideoById: (value: string | { videoId: string; startSeconds?: number }) => void;
   cueVideoById: (value: string | { videoId: string; startSeconds?: number }) => void;
@@ -241,11 +247,26 @@ function durationText(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds || 0));
   return Math.floor(safe / 60) + ":" + String(safe % 60).padStart(2, "0");
 }
+function broadcastWeatherLabel(code: number) {
+  if (code === 0) return "AÇIK";
+  if ([1, 2, 3].includes(code)) return "PARÇALI BULUTLU";
+  if ([45, 48].includes(code)) return "SİSLİ";
+  if ([51, 53, 55, 56, 57].includes(code)) return "ÇİSENTİ";
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "YAĞMURLU";
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "KARLI";
+  if ([95, 96, 99].includes(code)) return "GÖK GÜRÜLTÜLÜ";
+  return "DEĞİŞKEN";
+}
+function tickerTrend(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const arrow = value > 0.005 ? "▲" : value < -0.005 ? "▼" : "•";
+  return arrow + " " + (value > 0 ? "+" : "") + value.toFixed(2).replace(".", ",") + "%";
+}
 function lowerThirdDataForClip(clip: Clip) {
   const rawArtist = clip.artist?.trim() || "";
-  const artistMissing = !rawArtist || /^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|-)$/i.test(rawArtist);
+  const artistMissing = !rawArtist || /^(sanatçı bilgisi yok|artist unknown|unknown|bilinmiyor|n\/a|azmet tv(?:®)?|azmet tv on air|-)$/i.test(rawArtist);
   const titleParts = clip.title.split(/\s+[–—-]\s+/).map((part) => part.trim()).filter(Boolean);
-  const artist = artistMissing ? (titleParts.length > 1 ? titleParts[0] : "AZMET TV®") : rawArtist;
+  const artist = artistMissing ? (titleParts.length > 1 ? titleParts[0] : "SANATÇI BİLGİSİ GİRİLMEDİ") : rawArtist;
   const song = clip.songTitle?.trim() || (titleParts.length > 1 ? titleParts.slice(1).join(" — ") : clip.title) || "Müzik Yayını";
   return {
     tag: "YENİ KLİP",
@@ -358,6 +379,8 @@ export default function BroadcastApp() {
   const [clock, setClock] = useState(() => new Date(0));
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
   const [weatherError, setWeatherError] = useState("");
+  const [marketData, setMarketData] = useState<MarketData | null>(null);
+  const [marketError, setMarketError] = useState("");
   const [newsArticles, setNewsArticles] = useState<Array<{title:string;summary:string;url:string;image:string|null;source:string;category:string;publishedAt:string}>>([]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [newsError, setNewsError] = useState("");
@@ -677,6 +700,23 @@ export default function BroadcastApp() {
     };
     void loadWeather();
     const timer = window.setInterval(loadWeather, 10 * 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadMarket = async () => {
+      try {
+        const response = await fetch("/api/market", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Kur ve altın verileri alınamadı.");
+        if (!cancelled) { setMarketData(data as MarketData); setMarketError(""); }
+      } catch (error) {
+        if (!cancelled) setMarketError(error instanceof Error ? error.message : "Piyasa verisine ulaşılamadı.");
+      }
+    };
+    void loadMarket();
+    const timer = window.setInterval(loadMarket, 15 * 60 * 1000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
@@ -1390,6 +1430,46 @@ export default function BroadcastApp() {
               className="azmet-native-broadcast-overlay"
               aria-hidden="true"
             />
+            <div className="azmet-tv-native-ticker" aria-label="AzMet TV canlı bilgi bandı">
+              <div className="azmet-tv-native-ticker__clock">
+                {clock.getTime() > 0 ? clock.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }) : "--:--"}
+              </div>
+              <div className="azmet-tv-native-ticker__weather">
+                <span className="azmet-tv-native-ticker__weather-icon" aria-hidden="true">☁</span>
+                <span className="azmet-tv-native-ticker__weather-copy">
+                  <b>MALATYA · YEŞİLYURT</b>
+                  <strong>{weatherData ? `${Math.round(weatherData.temperature)}°C · ${broadcastWeatherLabel(weatherData.code)}` : "HAVA VERİSİ BEKLENİYOR"}</strong>
+                </span>
+              </div>
+              <div className="azmet-tv-native-ticker__track" aria-label="Canlı kanal ve piyasa bilgileri">
+                <div className="azmet-tv-native-ticker__group">
+                  <span>AZMET TV®</span><i>•</i>
+                  <span>EN YENİ TÜRKÇE KLİPLER</span><i>•</i>
+                  <span>HİT ŞARKILAR</span><i>•</i>
+                  <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                  <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span>
+                </div>
+                <div className="azmet-tv-native-ticker__group" aria-hidden="true">
+                  <span>AZMET TV®</span><i>•</i>
+                  <span>EN YENİ TÜRKÇE KLİPLER</span><i>•</i>
+                  <span>HİT ŞARKILAR</span><i>•</i>
+                  <span>USD/TRY {marketData?.usd ? marketData.usd.rate.toLocaleString("tr-TR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " ₺ " + tickerTrend(marketData.usd.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                  <span>24 AYAR GRAM ALTIN {marketData?.gold ? marketData.gold.sell.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺ " + tickerTrend(marketData.gold.changePercent) : "VERİ BEKLENİYOR"}</span><i>•</i>
+                  <span>ÖZEL PROGRAMLAR · 7/24 MÜZİK</span>
+                </div>
+              </div>
+              <div className="azmet-tv-native-ticker__sources">
+                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" aria-label="Hava durumu kaynağı Open-Meteo">METEO</a>
+                <a href={marketData?.usd?.sourceUrl || "https://www.frankfurter.dev/"} target="_blank" rel="noreferrer">KUR</a>
+                <a href={marketData?.gold?.sourceUrl || "https://turkpidya.com/gold-prices/?utm_source=api&utm_medium=credit&utm_campaign=gold&utm_content=azmettv"} target="_blank" rel="noreferrer">ALTIN</a>
+              </div>
+              <div className="azmet-tv-native-ticker__live">
+                <i />
+                <span>CANLI YAYIN</span>
+                <span className="azmet-tv-native-ticker__equalizer" aria-hidden="true"><i/><i/><i/><i/><i/></span>
+              </div>
+            </div>
           </div>
           <div className="broadcast-controls">
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
