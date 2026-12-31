@@ -173,7 +173,7 @@ Sadece aşağıdaki alanları içeren geçerli JSON döndür:
 }
 confidence 0-1 aralığında olsun. Sanatçı/şarkı bilgisi açıkça doğrulanamıyorsa confidence 0.4 altında tut ve alanları boş bırak. Dosya adı tek başına sanatçı/şarkı kimliği kanıtı değildir.`;
 
-    const generated = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-omni-1.2-flash:generateContent", {
+    const generated = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent", {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -187,7 +187,14 @@ confidence 0-1 aralığında olsun. Sanatçı/şarkı bilgisi açıkça doğrula
       signal: AbortSignal.timeout(90000)
     });
     const generatedBody = await generated.json();
-    if (!generated.ok) throw new Error(generatedBody.error?.message || "Klip bilgileri yapay zekâ tarafından çıkarılamadı.");
+    if (!generated.ok) {
+      const providerMessage = String(generatedBody.error?.message || "Klip bilgileri yapay zekâ tarafından çıkarılamadı.");
+      const isZeroFreeQuota = generated.status === 429 && /generate_content_free_tier_[a-z_]+/.test(providerMessage) && /limit:\\s*0/.test(providerMessage);
+      if (isZeroFreeQuota) {
+        throw new Error("Video dosyan kalıcı olarak kaydedildi. Ancak bu Google AI projesinde video analizi için ücretsiz kota 0. AI Studio'da ücretli faturalandırmayı etkinleştirmen veya ücretsiz video analizi kotası bulunan bir proje anahtarı bağlaman gerekiyor.");
+      }
+      throw new Error(providerMessage.slice(0,480));
+    }
     const text = findOutputText(generatedBody);
     const metadata = parseJson(text);
 
