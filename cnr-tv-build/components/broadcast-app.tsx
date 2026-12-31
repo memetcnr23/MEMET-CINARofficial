@@ -1280,7 +1280,7 @@ export default function BroadcastApp() {
       else { video.pause(); setPlayerPlaying(false); }
       return;
     }
-    if (HLS_ONLY && !currentHlsUrl) { notify("HLS yayın manifesti henüz tanımlanmadı."); return; }
+    if (HLS_ONLY && !currentHlsUrl) { notify("AzMet TV klip kütüphanesi yükleniyor."); return; }
     const player = youtubePlayerRef.current;
     if (!player || !playerReady) { notify("Oynatıcı hazırlanıyor."); return; }
     if (player.getPlayerState() === window.YT?.PlayerState.PLAYING) player.pauseVideo();
@@ -1334,7 +1334,7 @@ export default function BroadcastApp() {
   const startWithSound = () => {
     const video = currentHlsUrl ? hlsVideoRef.current : null;
     if (video) { video.muted = false; setMuted(false); setSoundEnabled(true); localStorage.setItem("cnr-sound", "true"); void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Oynatma başlatılamadı. Yeniden deneyin.")); return; }
-    if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için AzMet TV HLS manifest adresi gerekli."); return; }
+    if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için AzMet TV klip kütüphanesinde oynatılabilir video gerekli."); return; }
     const player = youtubePlayerRef.current;
     if (!player || !playerReady) {
       notify("Canlı yayın hazırlanıyor. Birkaç saniye sonra tekrar deneyin.");
@@ -1422,7 +1422,7 @@ export default function BroadcastApp() {
 
   const renderClipCard = (clip: Clip, index: number) => (
     <article className="clip-card" key={clip.id}>
-      <a className="clip-picture" href={"https://www.youtube.com/watch?v=" + clip.id} target="_blank" rel="noreferrer">
+      <a className="clip-picture" href="/canli-yayin">
         <Image src={thumb(clip.id)} alt={clip.title} width={420} height={236} unoptimized />
         <span className="clip-play"><Play size={18} fill="currentColor" /></span>
         <span className="clip-hd">HD</span>
@@ -1790,7 +1790,7 @@ export default function BroadcastApp() {
       <section className="quick-categories"><div className="section-title-row"><div><span className="eyebrow">TARZINI SEÇ</span><h2>Kategoriler</h2></div><Link href="/muzik-listeleri">Tüm listeler <ChevronRight size={15} /></Link></div><div className="category-grid">{categoryNames.slice(1).map((name, i) => <button className={"category-tile cat-color-" + i} key={name} onClick={() => { setSelectedCategory(name); router.push("/muzik-listeleri"); }}><span>{i === 0 ? <Mic2 /> : i === 1 ? <Activity /> : i === 2 ? <Disc3 /> : i === 3 ? <Heart /> : <Trophy />}</span><b>{name}</b><ChevronRight size={15} /></button>)}</div></section>
       <AdPlacement className="cnr-ad-home-mid" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_MID || ""} label="Öne çıkan içerikler arasında" format="horizontal" />
       <section className="home-section"><div className="section-title-row"><div><span className="eyebrow">ŞİMDİ YAYINDA</span><h2>Öne Çıkan Klipler</h2></div><Link href="/klip-arsivi">Klip arşivi <ChevronRight size={15} /></Link></div>{clips.length ? <div className="clip-grid">{clips.slice(0, 4).map(renderClipCard)}</div> : <div className="empty-state compact"><Radio size={28} /><b>{catalogError || "Yayın kataloğu yükleniyor"}</b><span>Son başarılı yayın kataloğu varsa otomatik kullanılacaktır.</span></div>}</section>
-      <section className="home-section"><div className="section-title-row"><div><span className="eyebrow">SAHNE IŞIKLARI</span><h2>Sanatçılar</h2></div><Link href="/sanatcilar">Tüm sanatçılar <ChevronRight size={15} /></Link></div><div className="artist-strip">{uniqueArtists.slice(0, 6).map((clip) => <a href={"https://www.youtube.com/results?search_query=" + encodeURIComponent(clip.artist)} target="_blank" rel="noreferrer" key={clip.artist}><Image src={thumb(clip.id, "mqdefault")} alt="" width={90} height={90} unoptimized /><b>{clip.artist}</b><small>{clip.category}</small></a>)}</div></section>
+      <section className="home-section"><div className="section-title-row"><div><span className="eyebrow">SAHNE IŞIKLARI</span><h2>Sanatçılar</h2></div><Link href="/sanatcilar">Tüm sanatçılar <ChevronRight size={15} /></Link></div><div className="artist-strip">{uniqueArtists.slice(0, 6).map((clip) => <a href="/canli-yayin" key={clip.artist}><Image src={thumb(clip.id, "mqdefault")} alt="" width={90} height={90} unoptimized /><b>{clip.artist}</b><small>{clip.category}</small></a>)}</div></section>
     </>;
   }
 
@@ -1822,7 +1822,7 @@ export default function BroadcastApp() {
     {searchOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}><div className="search-modal"><div className="modal-head"><div><span className="eyebrow">CNR MUSIC SEARCH</span><b>Ne dinlemek istersin?</b></div><button onClick={() => setSearchOpen(false)}><X /></button></div><div className="modal-searchbox"><Search size={18} /><input autoFocus value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Sanatçı, şarkı veya kategori ara..." /></div><div className="modal-results">
       {searchLoading && <p className="search-progress">YouTube ve sanatçı dizini aranıyor…</p>}
       {(searchResults?.artists || []).slice(0,5).map((artist)=><Link href={"/sanatci/"+encodeURIComponent(artist.slug)} key={"artist-"+artist.slug} onClick={()=>setSearchOpen(false)}><span className="search-artist-avatar">{artist.name.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase()}</span><span><b>{artist.name}{artist.is_verified&&<BadgeCheck className="artist-red-check" size={15}/>}</b><small>Sanatçı profili · {artist.genre||"Müzik"}</small></span><ChevronRight size={15}/></Link>)}
-      {(searchResults?.clips || (searchQuery.trim().length<2?filteredClips:[])).slice(0,8).map((clip)=><a href={"https://www.youtube.com/watch?v="+clip.id} target="_blank" rel="noreferrer" key={"clip-"+clip.id}><Image src={thumb(clip.id,"mqdefault")} alt="" width={72} height={46} unoptimized/><span><b>{clip.title}</b><small>{clip.artist}</small></span><ExternalLink size={15}/></a>)}
+      {(searchResults?.clips || (searchQuery.trim().length<2?filteredClips:[])).slice(0,8).map((clip)=><a href="/canli-yayin" key={"clip-"+clip.id}><Image src={thumb(clip.id,"mqdefault")} alt="" width={72} height={46} unoptimized/><span><b>{clip.title}</b><small>{clip.artist}</small></span><ExternalLink size={15}/></a>)}
       {!searchLoading&&searchQuery.trim().length>=2&&!searchResults?.artists.length&&!searchResults?.clips.length&&<p className="search-progress">Eşleşme bulunamadı. Başka bir sanatçı veya klip adı dene.</p>}
     </div></div></div>}
     {toast && <div className="toast-message" role="status"><Check size={17} /> {toast}</div>}
