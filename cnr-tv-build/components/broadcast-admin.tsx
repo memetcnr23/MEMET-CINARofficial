@@ -14,6 +14,7 @@ type ClipLibraryItem = {
  storage_url?:string|null; blob_pathname?:string|null; file_name?:string; mime_type?:string;
  file_size_bytes?:number; upload_status?:string; upload_error?:string; uploaded_at?:string|null;
  hls_status?:string; hls_manifest_url?:string|null; is_active?:boolean;
+ analysis_status?:string; analysis_confidence?:number|null; analysis_error?:string; analysis_result?:Record<string,unknown>; analyzed_at?:string|null;
  duration_seconds:number; notes:string; created_at:string
 };
 type Data = { assets:Asset[]; programs:Program[]; ads:unknown[]; schedule:Schedule[]; recordings:Recording[]; segments:Segment[]; workers:Array<{worker_id:string;last_seen:string;stream_status:string;recorder_status:string}> };
@@ -31,7 +32,7 @@ export default function BroadcastAdmin(){
  const [clipItems,setClipItems]=useState<ClipLibraryItem[]>([]);
  const [clipTitle,setClipTitle]=useState(""),[clipArtist,setClipArtist]=useState(""),[clipSongTitle,setClipSongTitle]=useState(""),[clipDuration,setClipDuration]=useState("0"),[clipNotes,setClipNotes]=useState("");
  const [clipFile,setClipFile]=useState<File|null>(null),[clipProgress,setClipProgress]=useState(0),[clipStage,setClipStage]=useState("");
- const [clipLoading,setClipLoading]=useState(false),[clipSaving,setClipSaving]=useState(false),[clipError,setClipError]=useState(""),[clipNotice,setClipNotice]=useState("");
+ const [clipLoading,setClipLoading]=useState(false),[clipSaving,setClipSaving]=useState(false),[clipAnalysisBusyId,setClipAnalysisBusyId]=useState(""),[clipError,setClipError]=useState(""),[clipNotice,setClipNotice]=useState("");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -52,6 +53,19 @@ export default function BroadcastAdmin(){
  async function login(e:FormEvent<HTMLFormElement>){e.preventDefault();setLoading(true);setError("");try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Giriş başarısız.");setPassword("");setAuthenticated(true);await load();}catch(e){setError(e instanceof Error?e.message:"Giriş başarısız.");}finally{setLoading(false);}}
  async function action(e:FormEvent<HTMLFormElement>,payload:Record<string,unknown>){e.preventDefault();setError("");setNotice("");try{const r=await fetch("/api/admin/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const b=await r.json();if(!r.ok)throw new Error(b.error||"İşlem tamamlanamadı.");setNotice("Kayıt veritabanına eklendi.");await load();}catch(e){setError(e instanceof Error?e.message:"İşlem başarısız.");}}
  async function toggle(kind:"asset.toggle"|"schedule.toggle",id:string,isActive:boolean){try{const r=await fetch("/api/admin/broadcast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:kind,id,is_active:!isActive})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Durum değiştirilemedi.");setNotice("Durum güncellendi.");await load();}catch(e){setError(e instanceof Error?e.message:"İşlem başarısız.");}}
+ async function analyzeClip(id:string){
+  setClipAnalysisBusyId(id);setClipError("");setClipNotice("");
+  try{
+   const r=await fetch("/api/admin/clips/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+   const b=await r.json();
+   if(!r.ok)throw new Error(b.error||"Klip bilgileri otomatik çıkarılamadı.");
+   setClipNotice("Video analiz edildi. Sanatçı: "+(b.metadata?.artist||"belirlenemedi")+" · Şarkı: "+(b.metadata?.song_title||"belirlenemedi")+" · Güven: %"+Math.round((b.confidence||0)*100)+". Bilgileri kontrol edebilirsin.");
+   await loadClipLibrary();
+  }catch(e){
+   setClipError(e instanceof Error?e.message:"Video analiz edilemedi. Dosya kalıcı kütüphanede saklanıyor.");
+   await loadClipLibrary();
+  }finally{setClipAnalysisBusyId("");}
+ }
  async function saveClip(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   setClipError("");setClipNotice("");setClipProgress(0);setClipStage("");
@@ -65,13 +79,15 @@ export default function BroadcastAdmin(){
   if(file.size<1||file.size>10*1024*1024*1024){setClipError("Video dosyası boş veya 10 GB sınırını aşıyor.");return;}
 
   let clipId="";
+  let uploadComplete=false;
   setClipSaving(true);
   try{
    setClipStage("Klip kaydı açılıyor…");
+   const titleFromFile=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,180)||"Yeni klip";
    const initResponse=await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-    action:"init",title:clipTitle,artist:clipArtist,song_title:clipSongTitle,
+    action:"init",title:titleFromFile,artist:"Sanatçı analiz ediliyor",song_title:"Şarkı bilgisi analiz ediliyor",
     file_name:file.name,mime_type:mimeType,file_size_bytes:file.size,
-    duration_seconds:Number(clipDuration),notes:clipNotes
+    duration_seconds:0,notes:""
    })});
    const initBody=await initResponse.json();
    if(!initResponse.ok)throw new Error(initBody.error||"Klip kaydı açılamadı.");
@@ -90,23 +106,36 @@ export default function BroadcastAdmin(){
     onUploadProgress(progress){setClipProgress(Math.min(100,Math.max(0,Math.round(progress.percentage))));}
    });
 
-   setClipStage("Kalıcı kütüphane kaydı tamamlanıyor…");
+   setClipStage("Kalıcı video kaydı tamamlanıyor…");
    const finishResponse=await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
     action:"complete",id:clipId,storage_url:blob.url,blob_pathname:blob.pathname,
     mime_type:mimeType,file_size_bytes:file.size
    })});
    const finishBody=await finishResponse.json();
    if(!finishResponse.ok)throw new Error(finishBody.error||"Dosya yüklendi ancak kütüphane kaydı tamamlanamadı.");
+   uploadComplete=true;
 
-   setClipTitle("");setClipArtist("");setClipSongTitle("");setClipDuration("0");setClipNotes("");setClipFile(null);setClipProgress(100);
-   setClipStage("Dosya kalıcı olarak kaydedildi.");
-   setClipNotice("Klip dosyası ve tüm bilgileri kalıcı kütüphaneye eklendi. YouTube akışı değişmedi; bu klip henüz yayına bağlanmadı.");
+   setClipFile(null);setClipProgress(100);
+   setClipStage("Dosya kaydedildi · yapay zekâ video ve ses analizi yapıyor…");
+   setClipNotice("Video kalıcı olarak saklandı. AzMet AI sanatçı, şarkı ve klip bilgilerini videodan çıkarıyor.");
+   await loadClipLibrary();
+
+   try{
+    const analysis=await fetch("/api/admin/clips/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:clipId})});
+    const result=await analysis.json();
+    if(!analysis.ok)throw new Error(result.error||"Otomatik klip analizi tamamlanamadı.");
+    setClipStage("Video kalıcı kaydedildi · AI analizi tamamlandı.");
+    setClipNotice("AI bilgileri çıkardı: "+(result.metadata?.artist||"Sanatçı belirlenemedi")+" — "+(result.metadata?.song_title||"Şarkı belirlenemedi")+". Güven puanı %"+Math.round((result.confidence||0)*100)+".");
+   }catch(e){
+    setClipStage("Video kaydedildi · AI analizi tekrar denenebilir.");
+    setClipError(e instanceof Error?e.message:"AI analizi tamamlanamadı. Video dosyan silinmeden kütüphanede duruyor.");
+   }
    await loadClipLibrary();
   }catch(e){
    const message=e instanceof Error?e.message:"Video yüklemesi başarısız.";
    setClipError(message);
    setClipStage("Yükleme tamamlanamadı.");
-   if(clipId){
+   if(clipId&&!uploadComplete){
     await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"fail",id:clipId,error:message})}).catch(()=>{});
     await loadClipLibrary();
    }
@@ -171,15 +200,14 @@ export default function BroadcastAdmin(){
      <p>Video dosyasını doğrudan telefonundan veya bilgisayarından seç. Dosya sitenin Blob deposuna yüklenir; sanatçı, şarkı ve diğer bilgiler aynı kayıtla eşleştirilir. Bu katalog şu anda mevcut YouTube yayın akışına bağlı değildir.</p>
      {clipError&&<div className="az-error"><CircleAlert size={16}/>{clipError}</div>}{clipNotice&&<div className="az-notice"><CheckCircle2 size={16}/>{clipNotice}</div>}
      <form className="az-form" onSubmit={saveClip}>
-      <div className="az-form-row"><label>Klip / video adı<input value={clipTitle} onChange={e=>setClipTitle(e.target.value)} maxLength={180} required placeholder="Örn: Vazgeçmez Bu Kalp"/></label><label>Sanatçı adı<input value={clipArtist} onChange={e=>setClipArtist(e.target.value)} maxLength={120} required placeholder="MEMET ÇINAR"/></label></div>
-      <label>Şarkı adı<input value={clipSongTitle} onChange={e=>setClipSongTitle(e.target.value)} maxLength={180} required placeholder="Şarkının adı"/></label>
+      <div className="az-ai-autofill-note"><Sparkles size={17}/><span><b>Bilgileri AzMet AI dolduracak</b><small>Sanatçı, şarkı adı, klip başlığı, albüm ve görülebilen jenerik bilgileri dosyadan otomatik analiz edilir. Senin alan doldurman gerekmez.</small></span></div>
       <div className="az-file-drop">
        <input id="azmet-clip-file" type="file" accept=".mp4,.m4v,.mov,.qt,.webm,.mkv,video/mp4,video/quicktime,video/webm,video/x-matroska" onChange={e=>setClipFile(e.target.files?.[0]||null)} disabled={clipSaving}/>
        <label htmlFor="azmet-clip-file"><span className="az-file-drop__icon"><FileVideo size={25}/></span><b>{clipFile?clipFile.name:"Cihazından video dosyası seç"}</b><small>{clipFile?fmtBytes(clipFile.size)+" · "+(clipFile.type||"Video dosyası"):"MP4 · MOV · WebM · MKV · En fazla 10 GB"}</small><strong><HardDrive size={15}/> DOSYA SEÇ</strong></label>
       </div>
-      <div className="az-form-row"><label>Video süresi (saniye)<input type="number" min="0" max="86400" step="1" value={clipDuration} onChange={e=>setClipDuration(e.target.value)}/></label><label>Açıklama / not<input value={clipNotes} onChange={e=>setClipNotes(e.target.value)} maxLength={2000} placeholder="Albüm, yıl, yayın notu"/></label></div>
+      <div className="az-clip-upload-hint"><b>Otomatik tanıma</b><span>Video ve ses incelenir. Bilgiler belirsizse uydurulmaz; güven puanı düşük alanları sonradan kontrol edebilirsin.</span></div>
       {clipSaving&&<div className="az-upload-progress"><div><b>{clipStage||"Yükleniyor…"}</b><span>{clipProgress}%</span></div><span className="az-upload-progress__track"><i style={{width:clipProgress+"%"}}/></span></div>}
-      <button className="az-primary" disabled={clipSaving||!clipFile}><UploadCloud size={16}/>{clipSaving?"DOSYA YÜKLENİYOR…":"VİDEOYU KALICI KAYDET"}</button>
+      <button className="az-primary" disabled={clipSaving||!clipFile}><UploadCloud size={16}/>{clipSaving?"YÜKLENİYOR VE ANALİZ EDİLİYOR…":"KLİBİ YÜKLE · AI BİLGİLERİ DOLDURSUN"}</button>
      </form>
     </section>
     <section className="az-panel"><div className="az-panel-head"><div><small>VERİTABANI + VİDEO DEPOSU</small><h2>{clipItems.length} kalıcı kayıt</h2></div><button onClick={()=>void loadClipLibrary()} disabled={clipLoading}><RefreshCw size={15}/>{clipLoading?"Yükleniyor":"Yenile"}</button></div>
@@ -189,10 +217,10 @@ export default function BroadcastAdmin(){
       const hls=item.hls_status==="ready"?"HLS HAZIR":item.hls_status==="processing"?"HLS İŞLENİYOR":item.hls_status==="failed"?"HLS HATASI":"AKTİVASYON BEKLİYOR";
       return <article className="az-record az-clip-library__item" key={item.id}>
        <div className="az-record-icon"><FileVideo/></div>
-       <div className="az-record-info"><b>{item.artist} — {item.song_title}</b><small>{item.title} · {item.file_name||"Eski bağlantı kaydı"} · {fmtBytes(item.file_size_bytes||0)} · {fmtDate(item.uploaded_at||item.created_at)}</small><span className="az-clip-state"><i className={uploaded?"is-done":item.upload_status==="upload_failed"?"is-error":""}/>{status} · {hls} · YAYIN DIŞI</span>{item.upload_error&&<small className="az-clip-error">{item.upload_error}</small>}</div>
+       <div className="az-record-info"><b>{item.analysis_status==="complete"&&item.artist!=="Sanatçı analiz ediliyor"?item.artist+" — "+item.song_title:item.title}</b><small>{item.title} · {item.album||"Albüm belirlenmedi"} · {item.file_name||"Video dosyası"} · {fmtBytes(item.file_size_bytes||0)} · {fmtDate(item.uploaded_at||item.created_at)}</small><span className="az-clip-state"><i className={uploaded?"is-done":item.upload_status==="upload_failed"?"is-error":""}/>{status} · {item.analysis_status==="complete"?"AI ANALİZİ TAMAM · %"+Math.round((Number(item.analysis_confidence)||0)*100)+" GÜVEN":item.analysis_status==="analyzing"?"AI ANALİZ EDİYOR":item.analysis_status==="failed"?"AI ANALİZ HATASI":"AI ANALİZ BEKLİYOR"} · {hls} · YAYIN DIŞI</span>{item.director&&<small>Yönetmen: {item.director}</small>}{item.genre&&<small>Tür: {item.genre} · {item.release_year||""}</small>}{item.analysis_error&&<small className="az-clip-error">{item.analysis_error}</small>}{item.analysis_status!=="complete"&&item.upload_status==="uploaded"&&<button className="az-mini" onClick={()=>void analyzeClip(item.id)} disabled={clipAnalysisBusyId===item.id}>{clipAnalysisBusyId===item.id?"Analiz ediliyor…":"AI ile tekrar analiz et"}</button>}</div>
       </article>;
      })}{!clipLoading&&clipItems.length===0&&<Empty>Henüz video eklenmedi. İlk klibini cihazından seçerek kaydedebilirsin.</Empty>}{clipLoading&&<Empty>Video kütüphanesi yükleniyor…</Empty>}</div>
-     <p className="az-muted">Yüklenen özgün dosyalar kalıcı depoda saklanır. HLS dönüştürme ve yayın kaynağına bağlama, sen açıkça etkinleştirmemi söyleyene kadar beklemede kalır. Bu listede silme işlemi yoktur.</p>
+     <p className="az-muted">Yüklenen özgün dosyalar kalıcı depoda saklanır. AzMet AI videoyu inceleyerek alanları doldurur; sonuçlar kanıt ve güven puanıyla gösterilir. HLS dönüştürme ve yayın kaynağına bağlama, sen açıkça etkinleştirmemi söyleyene kadar beklemede kalır. Bu listede silme işlemi yoktur.</p>
     </section>
    </div>}
    {tab==="archive"&&<section className="az-panel"><div className="az-panel-head"><div><small>GÜNLÜK VE SAATLİK YAYIN KAYITLARI</small><h2>Arşiv yönetimi</h2></div><Archive/></div><div className="az-archive-table"><div className="az-table-head"><span>Yayın</span><span>Tarih</span><span>Durum</span><span>Boyut</span><span>Dosya</span></div>{(data?.recordings||[]).map(x=><div className="az-table-row" key={x.id}><b>{x.title}<small>{x.recording_type}</small></b><span>{fmtDate(x.started_at)}</span><span>{x.status}</span><span>{fmtBytes(x.byte_size)}</span><span>{x.storage_url?<a href={x.storage_url} target="_blank" rel="noreferrer">İzle / indir</a>:"Dosya yok"}</span></div>)}</div><h3 className="az-subhead">Saatlik kesitler · {data?.segments.length||0}</h3>{(data?.segments||[]).slice(0,30).map(x=><div className="az-record" key={x.id}><div className="az-record-info"><b>{x.title}</b><small>{fmtDate(x.started_at)} · {fmtBytes(x.byte_size)}</small></div>{x.storage_url?<a className="az-mini active" href={x.storage_url} target="_blank" rel="noreferrer">Aç</a>:<span>{x.status}</span>}</div>)}</section>}
