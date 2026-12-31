@@ -189,7 +189,7 @@ confidence 0-1 aralığında olsun. Sanatçı/şarkı bilgisi açıkça doğrula
     const generatedBody = await generated.json();
     if (!generated.ok) {
       const providerMessage = String(generatedBody.error?.message || "Klip bilgileri yapay zekâ tarafından çıkarılamadı.");
-      const isZeroFreeQuota = generated.status === 429 && /generate_content_free_tier_[a-z_]+/.test(providerMessage) && /limit:\\s*0/.test(providerMessage);
+      const isZeroFreeQuota = generated.status === 429 && /generate_content_free_tier_[a-z_]+/.test(providerMessage) && /limit:\s*0/.test(providerMessage);
       if (isZeroFreeQuota) {
         throw new Error("Video dosyan kalıcı olarak kaydedildi. Ancak bu Google AI projesinde video analizi için ücretsiz kota 0. AI Studio'da ücretli faturalandırmayı etkinleştirmen veya ücretsiz video analizi kotası bulunan bir proje anahtarı bağlaman gerekiyor.");
       }
