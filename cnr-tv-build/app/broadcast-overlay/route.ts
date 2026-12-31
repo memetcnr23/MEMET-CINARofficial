@@ -26,6 +26,32 @@ export async function GET() {
       initialLowerThird,
       "if ((state.mode === 'channel' || state.mode === 'lowerthird') && params.get('startHidden') !== '1') {"
     );
+
+    // Size artist and song text against their real, dynamically measured lanes.
+    // The source artwork and all lower-third animations remain unchanged.
+    const artistFitMarker = "        dom.ltWingSystem.style.width = `${state.panelWidth}px`;";
+    const artistFitReplacement = [
+      "        const artistTextLaneW = Math.max(64, state.panelWidth - (48 + 28 + wfBlockW + badgeAreaW + 22));",
+      "        const artistFitRatio = wArtist > 0 ? Math.min(1, artistTextLaneW / wArtist) : 1;",
+      "        dom.txtArtist.style.fontSize = `${Math.max(6, 32 * artistFitRatio).toFixed(2)}px`;",
+      artistFitMarker
+    ].join("\\n");
+    if (!html.includes(artistFitMarker)) {
+      throw new Error("Artist text fitting hook was not found in the original overlay");
+    }
+    html = html.replace(artistFitMarker, artistFitReplacement);
+
+    const songFitMarker = "        if (dom.ltSongRibbon) dom.ltSongRibbon.style.width = `${state.songRibbonWidth}px`;";
+    const songFitReplacement = [
+      songFitMarker,
+      "        const songTextLaneW = Math.max(54, state.songRibbonWidth - (60 + 28 + 12 + 9 + 18));",
+      "        const songFitRatio = wSong > 0 ? Math.min(1, songTextLaneW / wSong) : 1;",
+      "        dom.txtSong.style.fontSize = `${Math.max(6, 18 * songFitRatio).toFixed(2)}px`;"
+    ].join("\\n");
+    if (!html.includes(songFitMarker)) {
+      throw new Error("Song text fitting hook was not found in the original overlay");
+    }
+    html = html.replace(songFitMarker, songFitReplacement);
     if (
       !html.includes("#tv-corner-bug") ||
       !html.includes("#lt-composition") ||
