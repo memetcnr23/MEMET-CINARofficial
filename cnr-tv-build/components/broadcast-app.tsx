@@ -31,6 +31,8 @@ type Clip = {
   director?: string | null;
   credits?: string | null;
   durationSeconds: number;
+  playbackUrl?: string;
+  thumbnailUrl?: string | null;
   hlsUrl?: string | null;
 };
 type Artist={slug:string;name:string;genre?:string|null;bio?:string|null;avatar_url?:string|null;cover_url?:string|null;youtube_url?:string|null;instagram_url?:string|null;spotify_url?:string|null;is_verified:boolean;verification_source?:string|null};
@@ -116,11 +118,10 @@ declare global {
 
 const SYMBOL_LOGO = "/azmet-symbol.webp";
 const BRAND_NAME = "AzMet TV®";
-const HLS_STREAM = process.env.NEXT_PUBLIC_AZMET_HLS_URL || process.env.NEXT_PUBLIC_CNR_HLS_URL || "";
-// Default: HLS per-clip when available, YouTube embed fallback otherwise.
-// Set NEXT_PUBLIC_CNR_PLAYER_MODE=hls to enforce HLS-only mode.
-// Always keep the YouTube fallback available when no HLS manifest is configured.
-const HLS_ONLY = false;
+const HLS_STREAM = "";
+// AzMet TV uses only files stored in its own permanent clip library.
+// The legacy YouTube player lifecycle is disabled.
+const HLS_ONLY = true;
 
 function AzMetWordmark({ width, height }: { width: number; height: number }) {
   return (
@@ -283,8 +284,8 @@ function lowerThirdDataForClip(clip: Clip) {
     info2: clip.director ? `YÖN. ${clip.director}` : (clip.publisher || clip.label || "CNR MÜZİK YAPIM®")
   };
 }
-function thumb(id: string, quality = "hqdefault") {
-  return "https://i.ytimg.com/vi/" + id + "/" + quality + ".jpg";
+function thumb(_id: string, _quality = "hqdefault") {
+  return "/azmet-symbol.webp";
 }
 function pageTitle(path: string) {
   const match = navItems.find((item) => item.href === path);
@@ -416,7 +417,7 @@ export default function BroadcastApp() {
   const current = syncedNowPlaying?.current.clip;
   const currentStartAt = syncedNowPlaying?.current.startsAt || "";
   const currentScheduleKey = current?.id ? `${current.id}:${currentStartAt}` : "";
-  const currentHlsUrl = HLS_STREAM || current?.hlsUrl || "";
+  const currentHlsUrl = current?.playbackUrl || current?.hlsUrl || "";
   const hasCurrentClip = Boolean(current?.id);
   // Keep callbacks and the player API pointed at the latest server-aligned schedule.
   nowRef.current = syncedNowPlaying;
@@ -839,7 +840,6 @@ export default function BroadcastApp() {
 
     setPlayerReady(false);
     setPlayerPlaying(false);
-    video.crossOrigin = "anonymous";
     video.playsInline = true;
     video.muted = true;
 
@@ -860,12 +860,21 @@ export default function BroadcastApp() {
       if (disposed || started || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
       started = true;
       alignToSchedule();
+      const actualDuration = Number(video.duration);
+      const activeClipId = nowRef.current?.current.clip.id;
+      if (activeClipId && Number.isFinite(actualDuration) && actualDuration >= 60 && actualDuration <= 7200) {
+        void fetch("/api/clips/duration", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: activeClipId, duration_seconds: Math.round(actualDuration) })
+        }).catch(() => undefined);
+      }
       setPlayerReady(true);
       video.muted = true;
       setMuted(true);
       void video.play()
         .then(() => { if (!disposed) setPlayerPlaying(true); })
-        .catch(() => { if (!disposed) notify("HLS yayını hazır. Oynatmayı başlatmak için ekrana dokunun."); });
+        .catch(() => { if (!disposed) notify("AzMet TV klibi hazır. Oynatmayı başlatmak için ekrana dokunun."); });
     };
 
     const onMetadata = () => startPlayback();
@@ -879,8 +888,14 @@ export default function BroadcastApp() {
     video.addEventListener("loadedmetadata", onMetadata);
     video.addEventListener("error", onVideoError);
 
+    const isHlsManifest = /\.m3u8(?:$|[?#])/i.test(currentHlsUrl);
     const attachHls = () => {
       if (disposed) return;
+      if (!isHlsManifest) {
+        video.src = currentHlsUrl;
+        video.load();
+        return;
+      }
       const HlsPlayer = window.Hls;
 
       if (HlsPlayer?.isSupported()) {
@@ -920,6 +935,10 @@ export default function BroadcastApp() {
 
     const ensureHls = () => {
       if (disposed) return;
+      if (!isHlsManifest) {
+        attachHls();
+        return;
+      }
       if (window.Hls) {
         attachHls();
         return;
@@ -1402,7 +1421,7 @@ export default function BroadcastApp() {
         <span className="clip-duration">{durationText(clip.durationSeconds)}</span>
       </a>
       <div className="clip-info">
-        <div><small>{clip.category} · {clip.videoType || "Müzik Videosu"}</small><a href={"https://www.youtube.com/watch?v=" + clip.id} target="_blank" rel="noreferrer"><b>{clip.title}</b></a><span>{clip.artist}</span></div>
+        <div><small>{clip.category} · {clip.videoType || "Müzik Videosu"}</small><a href="/canli-yayin"><b>{clip.title}</b></a><span>{clip.artist}</span></div>
         <button className={favorites.includes(clip.id) ? "icon-action favourite active" : "icon-action favourite"} onClick={() => toggleFavorite(clip.id)} aria-label="Favorilere ekle"><Heart size={17} fill={favorites.includes(clip.id) ? "currentColor" : "none"} /></button>
       </div>
     </article>
@@ -1433,8 +1452,8 @@ export default function BroadcastApp() {
       {pageHeading("AZMET TV · ON AIR", "Canlı Yayın", "Bütün cihazlar aynı yayın çizelgesine ve aynı klip zamanına bağlanır.")}
       <section className="live-broadcast-layout">
         <div className="live-primary">
-          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "hls" : "youtube"}>
-            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline crossOrigin="anonymous" preload="auto" onPlaying={(event) => {
+          <div className="live-screen" data-player-playing={playerPlaying ? "true" : "false"} data-player-verified={playerVerified ? "true" : "false"} data-player-source={currentHlsUrl ? "internal" : "offline"}>
+            {currentHlsUrl ? <video ref={hlsVideoRef} className="cnr-hls-video" autoPlay muted={muted} playsInline preload="auto" onPlaying={(event) => {
               setPlayerError("");
               setPlayerPlaying(true);
               const video = event.currentTarget;
@@ -1445,13 +1464,8 @@ export default function BroadcastApp() {
               };
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
-            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("HLS video kaynağı yüklenemedi."); }} /> : <div className="youtube-video-host">
-              <div
-                id="cnr-live-player"
-                className="youtube-player-mount"
-                data-video-id={current?.id || ""}
-                title="AzMet TV video oynatıcısı"
-              />
+            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("Kayıtlı AzMet TV klibi yüklenemedi."); }} /> : <div className="youtube-video-host internal-video-waiting">
+              <span>{catalogError || "AzMet TV klip kütüphanesinden video bekleniyor."}</span>
             </div>}
             <div
               ref={suppliedOverlayHostRef}
@@ -1507,7 +1521,7 @@ export default function BroadcastApp() {
             <button className="player-button" onClick={togglePlayPause} aria-label={playerVerified && playerPlaying ? "Yayını duraklat" : "Yayını oynat"}>{playerVerified && playerPlaying ? <Pause /> : <Play fill="currentColor" />}</button>
             <button className="control-live" onClick={returnToLive}><Radio size={16} /> CANLIYA DÖN</button>
             <div className="control-spacer" />
-            <span className="sync-label"><span /> {currentHlsUrl ? "HLS YAYIN" : HLS_ONLY ? "HLS KAYNAĞI BEKLENİYOR" : "YOUTUBE YEDEK"}</span>
+            <span className="sync-label"><span /> {currentHlsUrl ? "AZMET KLİP KÜTÜPHANESİ" : "KLİP BEKLENİYOR"}</span>
             <button className={"player-button " + (muted ? "" : "is-active")} onClick={toggleMute} aria-label={muted ? "Sesi aç" : "Sesi kapat"} title={muted ? "Sesi aç" : "Sesi kapat"}>{muted ? <VolumeX /> : <Volume2 />}</button>
             <button className={"player-button caption-toggle " + (subtitleEnabled ? "is-active" : "")} onClick={toggleSubtitles} aria-label={subtitleEnabled ? "Altyazıyı kapat" : "Altyazıyı aç"} title={subtitleEnabled ? "Altyazıyı kapat" : "Altyazıyı aç"}><Captions /></button>
             <button className="player-button" onClick={toggleFullscreen} aria-label="Tam ekran">{fullScreen ? <X /> : <Expand />}</button>
