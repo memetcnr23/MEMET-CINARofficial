@@ -59,9 +59,12 @@ function dailyShuffle(items,dateKey){
  return result;
 }
 function scheduledAssets(state){
- const licensedAssets=(state.assets||[]).filter(a=>a.is_active&&["cleared","not_required"].includes(a.license_status));
- const internalClips=dailyShuffle((state.clips||[])
-  .filter(c=>c.is_active!==false&&c.upload_status==="uploaded"&&typeof c.storage_url==="string"&&c.storage_url.startsWith("https://"))
+ // This station now plays only its uploaded AzMet TV clip library.
+ // No external catalog, YouTube ID, or old broadcast asset can enter this queue.
+ return dailyShuffle((state.clips||[])
+  .filter(c=>c.is_active===true&&c.upload_status==="uploaded"&&
+    typeof c.storage_url==="string"&&c.storage_url.startsWith("https://")&&
+    typeof c.artist==="string"&&typeof c.song_title==="string")
   .map(c=>({
    id:c.id,
    title:String(c.song_title||c.title||"Müzik klibi"),
@@ -73,20 +76,6 @@ function scheduledAssets(state){
    asset_type:"music_video",
    source:"internal_clip_library"
   })),new Date().toISOString().slice(0,10));
- const all=internalClips.length?internalClips:licensedAssets;
- const slot=activeSchedule(state);if(!slot)return all;
- if(slot.slot_type==="asset"&&slot.asset_id){const found=licensedAssets.find(a=>a.id===slot.asset_id);return found?[found]:all;}
- if(slot.slot_type==="ad_break"&&slot.ad_break_id){
-  const ad=(state.ad_breaks||[]).find(x=>x.id===slot.ad_break_id&&x.is_active);
-  if(ad&&Array.isArray(ad.asset_ids)){const selected=ad.asset_ids.map(id=>licensedAssets.find(a=>a.id===id)).filter(Boolean);if(selected.length)return selected;}
-  return all;
- }
- if(slot.slot_type==="program"&&slot.program_id){
-  const program=(state.programs||[]).find(x=>x.id===slot.program_id);
-  const mediaUrl=program?.graphics?.media_url||program?.script?.media_url||"";
-  if(typeof mediaUrl==="string"&&mediaUrl.startsWith("https://"))return [{id:program.id,title:program.title,artist:"AZMET TV ON AIR",playback_url:mediaUrl,duration_seconds:program.duration_seconds||3600,license_status:"not_required",asset_type:"program"}];
- }
- return all;
 }
 async function updateLowerThird(asset){
  const title=String(asset.title||"Müzik yayını").replace(/[\r\n\t]/g," ").slice(0,140);
