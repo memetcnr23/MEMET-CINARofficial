@@ -349,6 +349,7 @@ export default function BroadcastApp() {
   const loadedYoutubeClipRef = useRef<string | null>(null);
   const seekedYoutubeClipRef = useRef<string | null>(null);
   const endLowerThirdClipRef = useRef<string | null>(null);
+  const clipDurationProbeRunningRef = useRef(false);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [directorySearch, setDirectorySearch] = useState("");
@@ -397,6 +398,7 @@ export default function BroadcastApp() {
 
   const activeNationalDay = getActiveNationalDay(clock);
   const clips = nowPlaying?.clips || [];
+  const clipDurationProbeCatalogKey = clips.map((clip) => `${clip.id}:${clip.durationSeconds || 0}`).join("|");
   // Use the server-provided upcoming schedule as the local playout clock.
   // This changes the active clip at its exact scheduled boundary even when
   // the API refresh is only needed occasionally to replenish the 12-item queue.
@@ -688,6 +690,144 @@ export default function BroadcastApp() {
     const timer = window.setInterval(update, 30 * 1000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
+
+  // Read the actual duration of every uploaded MP4 before relying on the
+  // schedule. Unknown durations used to be treated as four minutes, which
+  // made short clips leave a black gap and long clips get cut off.
+  useEffect(() => {
+    if (pathname !== "/canli-yayin" || !nowPlaying?.clips.length || clipDurationProbeRunningRef.current) return;
+    const pendingClips = nowPlaying.clips.filter((clip) =>
+      (!Number.isFinite(clip.durationSeconds) || clip.durationSeconds < 60) &&
+      clip.id !== current?.id &&
+      Boolean(clip.playbackUrl || clip.hlsUrl)
+    );
+    if (!pendingClips.length) return;
+
+    clipDurationProbeRunningRef.current = true;
+    let cancelled = false;
+    let updatedAny = false;
+    let index = 0;
+    let timeoutId: number | null = null;
+    let metadataHandler: (() => void) | null = null;
+    let errorHandler: (() => void) | null = null;
+
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.setAttribute("aria-hidden", "true");
+    Object.assign(probe.style, {
+      position: "fixed",
+      left: "-10000px",
+      top: "0",
+      width: "1px",
+      height: "1px",
+      opacity: "0",
+      pointerEvents: "none"
+    });
+    document.body.appendChild(probe);
+
+    const detachCurrent = () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      if (metadataHandler) probe.removeEventListener("loadedmetadata", metadataHandler);
+      if (metadataHandler) probe.removeEventListener("durationchange", metadataHandler);
+      if (errorHandler) probe.removeEventListener("error", errorHandler);
+      metadataHandler = null;
+      errorHandler = null;
+    };
+
+    const releaseCurrentSource = () => {
+      detachCurrent();
+      probe.pause();
+      probe.removeAttribute("src");
+      probe.load();
+    };
+
+    const finish = async () => {
+      releaseCurrentSource();
+      probe.remove();
+      clipDurationProbeRunningRef.current = false;
+      if (cancelled || !updatedAny) return;
+
+      try {
+        const response = await fetch("/api/now-playing", { cache: "no-store" });
+        if (!response.ok || cancelled) return;
+        const data = await response.json() as NowPlaying;
+        const serverTime = Date.parse(data.serverTime);
+        if (Number.isFinite(serverTime)) serverClockOffsetMsRef.current = serverTime - Date.now();
+        if (!cancelled) {
+          setNowPlaying(data);
+          setClock(new Date());
+        }
+      } catch {
+        // The normal 30-second catalogue refresh will retry synchronization.
+      }
+    };
+
+    const probeNext = () => {
+      if (cancelled) return;
+      if (index >= pendingClips.length) {
+        void finish();
+        return;
+      }
+
+      const clip = pendingClips[index++];
+      let settled = false;
+
+      const advance = async (rawDuration: number) => {
+        if (settled) return;
+        settled = true;
+        detachCurrent();
+
+        const durationSeconds = Math.round(rawDuration);
+        if (Number.isFinite(durationSeconds) && durationSeconds >= 60 && durationSeconds <= 7200) {
+          try {
+            const response = await fetch("/api/clips/duration", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: clip.id, duration_seconds: durationSeconds })
+            });
+            if (response.ok) {
+              const result = await response.json() as { updated?: boolean };
+              updatedAny = updatedAny || result.updated === true;
+            }
+          } catch {
+            // A later page visit can safely retry this metadata probe.
+          }
+        }
+
+        if (cancelled) return;
+        releaseCurrentSource();
+        window.setTimeout(probeNext, 100);
+      };
+
+      metadataHandler = () => void advance(probe.duration);
+      errorHandler = () => void advance(0);
+      probe.addEventListener("loadedmetadata", metadataHandler);
+      probe.addEventListener("durationchange", metadataHandler);
+      probe.addEventListener("error", errorHandler);
+      timeoutId = window.setTimeout(() => void advance(0), 15000);
+
+      try {
+        probe.src = clip.playbackUrl || clip.hlsUrl || "";
+        probe.load();
+      } catch {
+        void advance(0);
+      }
+    };
+
+    probeNext();
+
+    return () => {
+      cancelled = true;
+      releaseCurrentSource();
+      probe.remove();
+      clipDurationProbeRunningRef.current = false;
+    };
+  }, [pathname, clipDurationProbeCatalogKey, current?.id]);
 
   useEffect(() => {
     setClock(new Date());
@@ -1001,7 +1141,7 @@ export default function BroadcastApp() {
     sync();
     const timer = window.setInterval(sync, 12000);
     return () => window.clearInterval(timer);
-  }, [pathname, currentHlsUrl, syncedNowPlaying?.current.clip.id, playerReady]);
+  }, [pathname, currentHlsUrl, currentScheduleKey, playerReady]);
 
   // Mount one YouTube player for the whole live session. Replacing the iframe
   // at every clip boundary was the Android failure: the old iframe could be
@@ -1472,7 +1612,28 @@ export default function BroadcastApp() {
               };
               if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => verify());
               else window.setTimeout(verify, 300);
-            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("Kayıtlı AzMet TV klibi yüklenemedi."); }} /> : <div className="youtube-video-host internal-video-waiting">
+            }} onPause={() => setPlayerPlaying(false)} onCanPlay={() => setPlayerReady(true)} onWaiting={() => setPlayerPlaying(false)} onEnded={(event) => {
+               setPlayerPlaying(false);
+               setPlayerVerified(false);
+               const clipId = nowRef.current?.current.clip.id;
+               const durationSeconds = Math.round(event.currentTarget.duration);
+               void (async () => {
+                 if (clipId && Number.isFinite(durationSeconds) && durationSeconds >= 60 && durationSeconds <= 7200) {
+                   await fetch("/api/clips/duration", {
+                     method: "POST",
+                     headers: { "Content-Type": "application/json" },
+                     body: JSON.stringify({ id: clipId, duration_seconds: durationSeconds })
+                   }).catch(() => undefined);
+                 }
+                 const response = await fetch("/api/now-playing", { cache: "no-store" });
+                 if (!response.ok) return;
+                 const data = await response.json() as NowPlaying;
+                 const serverTime = Date.parse(data.serverTime);
+                 if (Number.isFinite(serverTime)) serverClockOffsetMsRef.current = serverTime - Date.now();
+                 setNowPlaying(data);
+                 setClock(new Date());
+               })().catch(() => undefined);
+             }} onError={() => { setPlayerPlaying(false); setPlayerVerified(false); setPlayerError("Kayıtlı klip dosyası yüklenemedi. Dosya biçimini veya bağlantıyı kontrol edin."); }} /> : <div className="youtube-video-host internal-video-waiting">
               <span>{catalogError || "AzMet TV klip kütüphanesinden video bekleniyor."}</span>
             </div>}
             <div
