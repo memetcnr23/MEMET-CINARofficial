@@ -14,6 +14,7 @@ type ClipLibraryItem = {
  storage_url?:string|null; blob_pathname?:string|null; file_name?:string; mime_type?:string;
  file_size_bytes?:number; upload_status?:string; upload_error?:string; uploaded_at?:string|null;
  hls_status?:string; hls_manifest_url?:string|null; is_active?:boolean;
+ album?:string; release_year?:number|null; director?:string; genre?:string; language?:string; credits?:string; video_description?:string;
  analysis_status?:string; analysis_confidence?:number|null; analysis_error?:string; analysis_result?:Record<string,unknown>; analyzed_at?:string|null;
  duration_seconds:number; notes:string; created_at:string
 };
@@ -30,7 +31,6 @@ export default function BroadcastAdmin(){
  const [programTitle,setProgramTitle]=useState(""),[programDescription,setProgramDescription]=useState(""),[programDuration,setProgramDuration]=useState("3600");
  const [scheduleTitle,setScheduleTitle]=useState(""),[scheduleTime,setScheduleTime]=useState("20:00"),[scheduleType,setScheduleType]=useState("asset"),[scheduleAsset,setScheduleAsset]=useState(""),[scheduleProgram,setScheduleProgram]=useState(""),[scheduleDays,setScheduleDays]=useState<number[]>([0,1,2,3,4,5,6]);
  const [clipItems,setClipItems]=useState<ClipLibraryItem[]>([]);
- const [clipTitle,setClipTitle]=useState(""),[clipArtist,setClipArtist]=useState(""),[clipSongTitle,setClipSongTitle]=useState(""),[clipDuration,setClipDuration]=useState("0"),[clipNotes,setClipNotes]=useState("");
  const [clipFile,setClipFile]=useState<File|null>(null),[clipProgress,setClipProgress]=useState(0),[clipStage,setClipStage]=useState("");
  const [clipLoading,setClipLoading]=useState(false),[clipSaving,setClipSaving]=useState(false),[clipAnalysisBusyId,setClipAnalysisBusyId]=useState(""),[clipError,setClipError]=useState(""),[clipNotice,setClipNotice]=useState("");
 
