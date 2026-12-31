@@ -149,7 +149,7 @@ export default function AzMetAI() {
       </section>}
 
       <section className="azmet-ai-composer-wrap">
-        {error&&<div className="azmet-ai-alert">{error}</div>}
+        {error&&<div className="azmet-ai-alert">{error}{error.includes("ücretsiz kotaya açık")&&<> <a href="https://aistudio.google.com/billing" target="_blank" rel="noreferrer">AI Studio faturalandırma ayarlarını aç <ArrowUpRight size={13}/></a></>}</div>}
         {notice&&<div className="azmet-ai-notice"><Check size={15}/>{notice}</div>}
         <div className="azmet-ai-active-tools">
           {modes.map(item=><button key={item.id} className={mode===item.id?"active":""} onClick={()=>setMode(item.id)}><item.icon size={15}/>{item.title}</button>)}
