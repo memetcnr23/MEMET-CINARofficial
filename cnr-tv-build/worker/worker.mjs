@@ -77,6 +77,18 @@ function scheduledAssets(state){
    source:"internal_clip_library"
   })),new Date().toISOString().slice(0,10));
 }
+function getDailyPlaybackPosition(queue,date=new Date()){
+ const parts=istanbulParts(date);
+ const durations=queue.map(asset=>Math.max(60,Number(asset.duration_seconds)||240));
+ const total=durations.reduce((sum,value)=>sum+value,0);
+ const sinceMidnight=(Number(parts.hour)*3600)+(Number(parts.minute)*60)+date.getSeconds();
+ let position=total>0?sinceMidnight%total:0;
+ let index=0;
+ while(index<durations.length-1&&position>=durations[index]){
+  position-=durations[index];index++;
+ }
+ return {index,offsetSeconds:position};
+}
 async function updateLowerThird(asset){
  const title=String(asset.title||"Müzik yayını").replace(/[\r\n\t]/g," ").slice(0,140);
  const rawArtist=String(asset.artist||"").replace(/[\r\n\t]/g," ").trim();
@@ -86,7 +98,7 @@ async function updateLowerThird(asset){
  const song=parts.length>1?parts.slice(1).join(" — "):title;
  await writeFile(LOWER_THIRD,artist+"  |  "+song,"utf8");
 }
-function playoutArgs(asset){
+function playoutArgs(asset,offsetSeconds=0){
  const filters=[
   "scale=1920:1080:force_original_aspect_ratio=decrease",
   "pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black",
@@ -95,7 +107,9 @@ function playoutArgs(asset){
   "drawtext=fontfile="+FONT+":text='AZMET TV':fontcolor=white:fontsize=29:x=70:y=38:box=1:boxcolor=black@0.35:boxborderw=10",
   "drawtext=fontfile="+FONT+":textfile="+LOWER_THIRD+":reload=1:fontcolor=white:fontsize=31:x=70:y=h-88"
  ];
- const args=["-hide_banner","-loglevel","warning","-re","-rw_timeout","15000000","-i",asset.playback_url];
+ const args=["-hide_banner","-loglevel","warning","-re","-rw_timeout","15000000"];
+ if(offsetSeconds>1)args.push("-ss",String(offsetSeconds));
+ args.push("-i",asset.playback_url);
  if(LOGO){
   args.push("-loop","1","-i",LOGO);
   args.push("-filter_complex","[0:v]"+filters.slice(0,4).join(",")+"[base];[1:v]scale=150:-1[brand];[base][brand]overlay=main_w-overlay_w-60:40:shortest=1,"+filters.slice(4).join(",")+"[v]");
@@ -118,11 +132,15 @@ async function playoutLoop(){
   try{
    const state=await refreshState(true),queue=scheduledAssets(state);
    if(!queue.length){lastError="Lisansı onaylanmış yayın içeriği bulunmuyor.";log(lastError);await new Promise(r=>setTimeout(r,15000));continue;}
-   for(const asset of queue){
+   const aligned=getDailyPlaybackPosition(queue);
+   const ordered=queue.slice(aligned.index).concat(queue.slice(0,aligned.index));
+   for(let index=0;index<ordered.length;index++){
+    const asset=ordered[index];
     if(stopping)break;if(!asset.playback_url||!asset.playback_url.startsWith("https://"))continue;
-    await updateLowerThird(asset);log("Yayına alınıyor: "+asset.title);
+    const offset=index===0?aligned.offsetSeconds:0;
+    await updateLowerThird(asset);log("Yayına alınıyor: "+asset.artist+" — "+asset.title+(offset>1?" · başlama "+Math.floor(offset)+" sn":""));
     await new Promise(resolve=>{
-     const child=spawnTracked("playout",playoutArgs(asset));currentPlayout=child;
+     const child=spawnTracked("playout",playoutArgs(asset,offset));currentPlayout=child;
      child.once("close",()=>{if(currentPlayout===child)currentPlayout=null;resolve();});
     });
    }
