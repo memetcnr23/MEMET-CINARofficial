@@ -344,6 +344,7 @@ export default function BroadcastApp() {
   const [suppliedOverlayReady, setSuppliedOverlayReady] = useState(false);
   const hlsVideoRef = useRef<HTMLVideoElement | null>(null);
   const hlsInstanceRef = useRef<{ destroy: () => void } | null>(null);
+  const audioMutedRef = useRef(true);
   const nowRef = useRef<NowPlaying | null>(null);
   const serverClockOffsetMsRef = useRef(0);
   const loadedYoutubeClipRef = useRef<string | null>(null);
@@ -937,7 +938,12 @@ export default function BroadcastApp() {
       setFavorites(Array.isArray(savedFavorites) ? savedFavorites.filter((item): item is string => typeof item === "string") : []);
     } catch { setFavorites([]); }
     try { setDarkMode(localStorage.getItem("cnr-dark-mode") !== "false"); } catch {}
-    try { setSoundEnabled(localStorage.getItem("cnr-sound") === "true"); } catch {}
+    try {
+      const savedSoundEnabled = localStorage.getItem("cnr-sound") === "true";
+      audioMutedRef.current = !savedSoundEnabled;
+      setMuted(!savedSoundEnabled);
+      setSoundEnabled(savedSoundEnabled);
+    } catch {}
     try { setSubtitleEnabled(localStorage.getItem("cnr-subtitles-enabled") === "true"); } catch {}
   }, []);
 
@@ -981,7 +987,7 @@ export default function BroadcastApp() {
     setPlayerReady(false);
     setPlayerPlaying(false);
     video.playsInline = true;
-    video.muted = true;
+    video.muted = audioMutedRef.current;
 
     const alignToSchedule = () => {
       if (HLS_STREAM) return;
@@ -1018,8 +1024,8 @@ export default function BroadcastApp() {
         }).catch(() => undefined);
       }
       setPlayerReady(true);
-      video.muted = true;
-      setMuted(true);
+      // Preserve the viewer's sound choice across every MP4 source change.
+      video.muted = audioMutedRef.current;
       void video.play()
         .then(() => { if (!disposed) setPlayerPlaying(true); })
         .catch(() => { if (!disposed) notify("AzMet TV klibi hazır. Oynatmayı başlatmak için ekrana dokunun."); });
@@ -1433,6 +1439,7 @@ export default function BroadcastApp() {
       if (!video) { notify("Ses kontrolü hazırlanıyor."); return; }
       const nextMuted = !video.muted;
       video.muted = nextMuted;
+      audioMutedRef.current = nextMuted;
       setMuted(nextMuted);
       setSoundEnabled(!nextMuted);
       try { localStorage.setItem("cnr-sound", String(!nextMuted)); } catch {}
@@ -1447,6 +1454,7 @@ export default function BroadcastApp() {
     const nextMuted = !player.isMuted();
     if (nextMuted) player.mute();
     else { player.unMute(); player.setVolume?.(100); }
+    audioMutedRef.current = nextMuted;
     setMuted(nextMuted);
     setSoundEnabled(!nextMuted);
     try { localStorage.setItem("cnr-sound", String(!nextMuted)); } catch {}
@@ -1457,13 +1465,16 @@ export default function BroadcastApp() {
     const video = currentHlsUrl ? hlsVideoRef.current : null;
     if (video) {
       video.muted = !next;
+      audioMutedRef.current = !next;
       setMuted(!next);
       if (next && video.paused) void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Ses tercihi kaydedildi. Oynatmayı başlatmak için ekrana dokunun."));
     } else if (youtubePlayerRef.current) {
       if (next) { youtubePlayerRef.current.unMute(); youtubePlayerRef.current.setVolume?.(100); }
       else youtubePlayerRef.current.mute();
+      audioMutedRef.current = !next;
       setMuted(!next);
     } else {
+      audioMutedRef.current = !next;
       setMuted(!next);
       notify(next ? "Ses tercihi kaydedildi. Canlı yayında ses açma tarayıcı izni gerektirebilir." : "Sessiz yayın tercihi kaydedildi.");
     }
@@ -1473,7 +1484,7 @@ export default function BroadcastApp() {
 
   const startWithSound = () => {
     const video = currentHlsUrl ? hlsVideoRef.current : null;
-    if (video) { video.muted = false; setMuted(false); setSoundEnabled(true); localStorage.setItem("cnr-sound", "true"); void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Oynatma başlatılamadı. Yeniden deneyin.")); return; }
+    if (video) { video.muted = false; audioMutedRef.current = false; setMuted(false); setSoundEnabled(true); localStorage.setItem("cnr-sound", "true"); void video.play().then(() => setPlayerPlaying(true)).catch(() => notify("Oynatma başlatılamadı. Yeniden deneyin.")); return; }
     if (HLS_ONLY && !currentHlsUrl) { notify("Yayın için AzMet TV klip kütüphanesinde oynatılabilir video gerekli."); return; }
     const player = youtubePlayerRef.current;
     if (!player || !playerReady) {
@@ -1483,6 +1494,7 @@ export default function BroadcastApp() {
     player.unMute();
     player.setVolume?.(100);
     player.playVideo();
+    audioMutedRef.current = false;
     setMuted(false);
     setSoundEnabled(true);
     localStorage.setItem("cnr-sound", "true");
