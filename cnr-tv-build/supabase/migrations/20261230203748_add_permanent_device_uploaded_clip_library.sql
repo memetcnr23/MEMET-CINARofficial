@@ -21,6 +21,15 @@ alter table public.azmet_tv_clip_library
 alter table public.azmet_tv_clip_library
   alter column source_url drop not null;
 
+-- Empty source URL is allowed only while the original device file upload is pending.
+-- A successful Blob upload replaces it with the verified HTTPS Blob URL.
+alter table public.azmet_tv_clip_library
+  drop constraint if exists azmet_tv_clip_library_source_url_check;
+
+alter table public.azmet_tv_clip_library
+  add constraint azmet_tv_clip_library_source_url_check
+  check (source_url is null or source_url = '' or source_url ~ '^https://');
+
 do $$
 begin
   if not exists (
