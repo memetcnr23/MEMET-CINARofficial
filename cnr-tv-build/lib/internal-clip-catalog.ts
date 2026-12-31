@@ -7,7 +7,7 @@ export type InternalClip = {
   artist: string;
   publisher?: string | null;
   category: string;
-  videoType?: string;
+  videoType: string;
   publishedAt?: string | null;
   album?: string | null;
   releaseYear?: number | null;
