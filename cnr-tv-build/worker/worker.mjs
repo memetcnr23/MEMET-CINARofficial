@@ -62,8 +62,8 @@ function scheduledAssets(state){
  // This station now plays only its uploaded AzMet TV clip library.
  // No external catalog, YouTube ID, or old broadcast asset can enter this queue.
  return dailyShuffle((state.clips||[])
-  .filter(c=>c.is_active===true&&c.upload_status==="uploaded"&&
-    typeof c.storage_url==="string"&&c.storage_url.startsWith("https://")&&
+  // The database RPC already returns only active, uploaded and HTTPS-verified rows.
+  .filter(c=>typeof c.storage_url==="string"&&c.storage_url.startsWith("https://")&&
     typeof c.artist==="string"&&typeof c.song_title==="string")
   .map(c=>({
    id:c.id,
