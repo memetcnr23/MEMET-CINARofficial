@@ -123,8 +123,6 @@ export default function BroadcastAdmin(){
   const extension=(file.name.split(".").pop()||"").toLowerCase();
   const extensionTypes:Record<string,string>={mp4:"video/mp4",m4v:"video/mp4",mov:"video/quicktime",qt:"video/quicktime",webm:"video/webm",mkv:"video/x-matroska"};
   const mimeType=(file.type||extensionTypes[extension]||"").toLowerCase();
-  setClipStage("Video süresi okunuyor…");
-  const durationSeconds=await readClipDuration(file);
   const allowed=["video/mp4","video/quicktime","video/webm","video/x-matroska"];
   if(!allowed.includes(mimeType)){setClipError("Desteklenen biçimler: MP4, MOV, WebM ve MKV.");return;}
   if(file.size<1||file.size>10*1024*1024*1024){setClipError("Video dosyası boş veya 10 GB sınırını aşıyor.");return;}
@@ -133,8 +131,11 @@ export default function BroadcastAdmin(){
 
   let clipId="";
   let uploadComplete=false;
+  let durationSeconds=0;
   setClipSaving(true);
   try{
+   setClipStage("Video süresi okunuyor…");
+   durationSeconds=await readClipDuration(file);
    setClipStage("Klip kaydı açılıyor…");
    const titleFromFile=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,180)||"Yeni klip";
    const initResponse=await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
