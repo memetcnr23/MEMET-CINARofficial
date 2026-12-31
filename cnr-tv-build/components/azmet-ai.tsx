@@ -38,7 +38,14 @@ export default function AzMetAI() {
   useEffect(()=>{
     try{
       const raw=localStorage.getItem("azmet-ai-session-v1");
-      if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved))setMessages(saved.slice(-40));}
+      if(raw){
+        const saved=JSON.parse(raw);
+        if(Array.isArray(saved)){
+          const cleaned=saved.filter((item:any)=>!(item?.role==="assistant"&&typeof item?.text==="string"&&/İsteği tamamlayamadım\\. Hata ayrıntısını kontrol edip tekrar deneyebilirsin\\./i.test(item.text)));
+          setMessages(cleaned.slice(-40));
+          if(cleaned.length!==saved.length)localStorage.setItem("azmet-ai-session-v1",JSON.stringify(cleaned.slice(-40)));
+        }
+      }
     }catch{}
   },[]);
   useEffect(()=>{
