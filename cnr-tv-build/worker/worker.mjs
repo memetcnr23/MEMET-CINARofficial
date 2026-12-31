@@ -77,6 +77,43 @@ function scheduledAssets(state){
    source:"internal_clip_library"
   })),new Date().toISOString().slice(0,10));
 }
+async function probeClipDuration(url){
+ return new Promise(resolve=>{
+  let output="",settled=false;
+  const finish=value=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   resolve(Number.isFinite(value)&&value>=60&&value<=7200?Math.round(value):0);
+  };
+  const child=spawn("ffprobe",[
+   "-v","error","-rw_timeout","15000000",
+   "-show_entries","format=duration",
+   "-of","default=noprint_wrappers=1:nokey=1",url
+  ],{stdio:["ignore","pipe","ignore"]});
+  const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish(0);},25000);
+  child.stdout.on("data",chunk=>{if(output.length<128)output+=String(chunk);});
+  child.once("error",()=>finish(0));
+  child.once("close",code=>finish(code===0?Number(output.trim()):0));
+ });
+}
+async function fillMissingClipDurations(state){
+ const clips=Array.isArray(state.clips)?state.clips:[];
+ const pending=clips.filter(clip=>
+  (!Number(clip.duration_seconds)||Number(clip.duration_seconds)<=0)&&
+  typeof clip.storage_url==="string"&&clip.storage_url.startsWith("https://")
+ );
+ const updates=await Promise.all(pending.map(async clip=>{
+  const duration=await probeClipDuration(clip.storage_url);
+  if(duration<60)return null;
+  clip.duration_seconds=duration;
+  try{
+   await api("/api/clips/duration",{method:"POST",body:JSON.stringify({id:clip.id,duration_seconds:duration})});
+  }catch(error){
+   log("Klip süresi veritabanına yazılamadı: "+String(error).slice(0,160));
+  }
+  return {title:clip.song_title||clip.title,duration};
+ }));
+ for(const item of updates.filter(Boolean))log("Klip süresi algılandı: "+item.title+" · "+item.duration+" sn");
+}
 function getDailyPlaybackPosition(queue,date=new Date()){
  const durations=queue.map(asset=>Math.max(60,Number(asset.duration_seconds)||240));
  const total=durations.reduce((sum,value)=>sum+value,0);
@@ -129,8 +166,10 @@ function spawnTracked(label,args,file){
 async function playoutLoop(){
  while(!stopping){
   try{
-   const state=await refreshState(true),queue=scheduledAssets(state);
-   if(!queue.length){lastError="Lisansı onaylanmış yayın içeriği bulunmuyor.";log(lastError);await new Promise(r=>setTimeout(r,15000));continue;}
+   const state=await refreshState(true);
+   await fillMissingClipDurations(state);
+   const queue=scheduledAssets(state);
+   if(!queue.length){lastError="AzMet TV iç klip kütüphanesinde oynatılabilir video bulunmuyor.";log(lastError);await new Promise(r=>setTimeout(r,15000));continue;}
    const aligned=getDailyPlaybackPosition(queue);
    const ordered=queue.slice(aligned.index).concat(queue.slice(0,aligned.index));
    for(let index=0;index<ordered.length;index++){
