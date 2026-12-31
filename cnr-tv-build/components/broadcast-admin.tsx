@@ -25,6 +25,30 @@ type System = { database:string; worker:string; stream:string; recorder:string; 
 const days=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
 const assetTypes=[["music_video","Müzik klibi"],["concert","Konser / performans"],["program","Program"],["advertisement","Reklam"],["promo","Kanal tanıtımı"],["bumper","Geçiş animasyonu"],["announcement","Duyuru"],["other","Diğer"]];
 
+async function readClipDuration(file:File):Promise<number>{
+ return new Promise(resolve=>{
+  const video=document.createElement("video");
+  const url=URL.createObjectURL(file);
+  let settled=false;
+  const finish=(duration:number)=>{
+   if(settled)return;
+   settled=true;
+   window.clearTimeout(timer);
+   video.onloadedmetadata=null;
+   video.onerror=null;
+   video.removeAttribute("src");
+   video.load();
+   URL.revokeObjectURL(url);
+   resolve(Number.isFinite(duration)&&duration>=60&&duration<=7200?Math.round(duration):0);
+  };
+  const timer=window.setTimeout(()=>finish(0),15000);
+  video.preload="metadata";
+  video.onloadedmetadata=()=>finish(video.duration);
+  video.onerror=()=>finish(0);
+  video.src=url;
+ });
+}
+
 export default function BroadcastAdmin(){
  const [authenticated,setAuthenticated]=useState(false),[checking,setChecking]=useState(true),[password,setPassword]=useState(""),[loading,setLoading]=useState(false);
  const [data,setData]=useState<Data|null>(null),[system,setSystem]=useState<System|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[tab,setTab]=useState("overview");
@@ -99,6 +123,8 @@ export default function BroadcastAdmin(){
   const extension=(file.name.split(".").pop()||"").toLowerCase();
   const extensionTypes:Record<string,string>={mp4:"video/mp4",m4v:"video/mp4",mov:"video/quicktime",qt:"video/quicktime",webm:"video/webm",mkv:"video/x-matroska"};
   const mimeType=(file.type||extensionTypes[extension]||"").toLowerCase();
+  setClipStage("Video süresi okunuyor…");
+  const durationSeconds=await readClipDuration(file);
   const allowed=["video/mp4","video/quicktime","video/webm","video/x-matroska"];
   if(!allowed.includes(mimeType)){setClipError("Desteklenen biçimler: MP4, MOV, WebM ve MKV.");return;}
   if(file.size<1||file.size>10*1024*1024*1024){setClipError("Video dosyası boş veya 10 GB sınırını aşıyor.");return;}
@@ -114,7 +140,7 @@ export default function BroadcastAdmin(){
    const initResponse=await fetch("/api/admin/clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
     action:"init",title:titleFromFile,artist,song_title:songTitle,
     file_name:file.name,mime_type:mimeType,file_size_bytes:file.size,
-    duration_seconds:0,notes:""
+    duration_seconds:durationSeconds,notes:""
    })});
    const initBody=await initResponse.json();
    if(!initResponse.ok)throw new Error(initBody.error||"Klip kaydı açılamadı.");
