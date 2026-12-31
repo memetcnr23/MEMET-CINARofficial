@@ -134,7 +134,6 @@ export async function POST(request: Request) {
           model: VIDEO_MODEL,
           input,
           response_format: { type: "video", duration: "6s", resolution: "720p", aspect_ratio: "16:9" },
-          generation_config: { video_config: { task: mode === "animate" ? "image_to_video" : "text_to_video" } },
           background: false,
           store: false,
           stream: false
