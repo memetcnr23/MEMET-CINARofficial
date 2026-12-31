@@ -24,10 +24,13 @@ async function providerError(response: Response, feature: "chat" | "image" | "vi
   const freeQuotaZero = text.includes("generate_content_free_tier") &&
     /limit\s*[:=]\s*0/.test(raw);
   if (response.status === 429 && freeQuotaZero && feature === "image") {
-    return "Görsel üretimi bu Google AI Studio projesinde ücretsiz kotaya açık değil (limit: 0). AI Studio'da faturalandırmayı etkinleştirip ücretli projeye bağlı bir API anahtarı kullanmalısın. Sohbet özelliği bundan bağımsızdır.";
+    return "Görsel üretimi bu Google AI Studio projesinde ücretsiz kotaya açık değil (limit: 0). Nano Banana görsel modelleri için ücretli AI Studio projesi ve aktif faturalandırma gerekir.";
+  }
+  if (response.status === 429 && freeQuotaZero && feature === "video") {
+    return "Video üretimi bu Google AI Studio projesinde ücretsiz kotaya açık değil (limit: 0). Video üretim modeli için ücretli AI Studio projesi ve aktif faturalandırma gerekir.";
   }
   if (response.status === 429 && freeQuotaZero) {
-    return "Bu model için API projesinin ücretsiz kullanım kotası 0. Sohbet için yedek modeller de denendi; AI Studio'da proje kotanı ve faturalandırmayı kontrol et.";
+    return "Bu Google AI projesinde seçilen sohbet modeli için ücretsiz kota 0. Yedek modeller de denendi; AI Studio'da proje kotanı ve faturalandırmayı kontrol et.";
   }
   if (response.status === 429) return "AzMet AI kullanım kotasına ulaştı. Bir süre sonra yeniden dene veya AI Studio'daki kullanım limitlerini kontrol et.";
   if (response.status === 503 || /high demand|temporarily unavailable|overloaded/.test(text)) {
