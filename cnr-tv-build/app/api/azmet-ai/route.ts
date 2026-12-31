@@ -22,7 +22,7 @@ async function providerError(response: Response, feature: "chat" | "image" | "vi
   const raw = String(body.error?.message || body.message || "Yaratıcı istek tamamlanamadı.");
   const text = raw.toLowerCase();
   const freeQuotaZero = text.includes("generate_content_free_tier") &&
-    /limit\\s*[:=]\\s*0/.test(raw);
+    /limit\s*[:=]\s*0/.test(raw);
   if (response.status === 429 && freeQuotaZero && feature === "image") {
     return "Görsel üretimi bu Google AI Studio projesinde ücretsiz kotaya açık değil (limit: 0). AI Studio'da faturalandırmayı etkinleştirip ücretli projeye bağlı bir API anahtarı kullanmalısın. Sohbet özelliği bundan bağımsızdır.";
   }
