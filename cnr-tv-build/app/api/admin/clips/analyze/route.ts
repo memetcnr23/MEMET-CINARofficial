@@ -173,7 +173,7 @@ Sadece aşağıdaki alanları içeren geçerli JSON döndür:
 }
 confidence 0-1 aralığında olsun. Sanatçı/şarkı bilgisi açıkça doğrulanamıyorsa confidence 0.4 altında tut ve alanları boş bırak. Dosya adı tek başına sanatçı/şarkı kimliği kanıtı değildir.`;
 
-    const generated = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    const generated = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-omni-1.2-flash:generateContent", {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
