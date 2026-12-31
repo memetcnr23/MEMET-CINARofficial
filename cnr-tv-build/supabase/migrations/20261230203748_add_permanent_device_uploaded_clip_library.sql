@@ -195,3 +195,106 @@ $$;
 
 revoke all on function public.azmet_tv_admin_clip_library(text,text,jsonb) from public;
 grant execute on function public.azmet_tv_admin_clip_library(text,text,jsonb) to anon, authenticated;
+
+-- Metadata fields identified from the clip's own audio/video.
+alter table public.azmet_tv_clip_library
+  add column if not exists album text not null default '',
+  add column if not exists release_year integer,
+  add column if not exists director text not null default '',
+  add column if not exists genre text not null default '',
+  add column if not exists language text not null default '',
+  add column if not exists credits text not null default '',
+  add column if not exists video_description text not null default '',
+  add column if not exists analysis_status text not null default 'pending',
+  add column if not exists analysis_confidence numeric,
+  add column if not exists analysis_error text not null default '',
+  add column if not exists analysis_result jsonb not null default '{}'::jsonb,
+  add column if not exists analyzed_at timestamptz;
+
+do $$ begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.azmet_tv_clip_library'::regclass
+      and conname='azmet_tv_clip_library_analysis_status_check'
+  ) then
+    alter table public.azmet_tv_clip_library
+      add constraint azmet_tv_clip_library_analysis_status_check
+      check (analysis_status in ('pending','analyzing','complete','failed'));
+  end if;
+end $$;
+
+create or replace function public.azmet_tv_admin_clip_metadata_update(
+  p_token text,
+  p_id uuid,
+  p_metadata jsonb,
+  p_confidence numeric
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_hash text;
+  v_result jsonb;
+  v_year integer;
+begin
+  select token_hash into v_hash from public.azmet_tv_admin_secrets where id=1;
+  if p_token is null or v_hash is null or
+     v_hash <> encode(extensions.digest(convert_to(p_token,'UTF8'),'sha256'),'hex') then
+    raise exception 'Yetkisiz yönetim isteği.' using errcode='42501';
+  end if;
+  v_year := nullif(p_metadata->>'release_year','')::integer;
+  if v_year is not null and v_year not between 1900 and 2100 then v_year := null; end if;
+  update public.azmet_tv_clip_library
+  set title=left(coalesce(nullif(trim(p_metadata->>'title'),''),title),180),
+      artist=left(coalesce(nullif(trim(p_metadata->>'artist'),''),''),120),
+      song_title=left(coalesce(nullif(trim(p_metadata->>'song_title'),''),''),180),
+      album=left(coalesce(trim(p_metadata->>'album'),''),180),
+      release_year=v_year,
+      director=left(coalesce(trim(p_metadata->>'director'),''),120),
+      genre=left(coalesce(trim(p_metadata->>'genre'),''),100),
+      language=left(coalesce(trim(p_metadata->>'language'),''),80),
+      credits=left(coalesce(trim(p_metadata->>'credits'),''),1200),
+      video_description=left(coalesce(trim(p_metadata->>'description'),''),1000),
+      notes=left(concat_ws(E'\n',nullif(notes,''),nullif(trim(p_metadata->>'description'),'')),2000),
+      duration_seconds=greatest(0,least(86400,coalesce(nullif(p_metadata->>'duration_seconds','')::integer,duration_seconds))),
+      analysis_status='complete',
+      analysis_confidence=greatest(0,least(1,coalesce(p_confidence,0))),
+      analysis_error='',
+      analysis_result=coalesce(p_metadata,'{}'::jsonb),
+      analyzed_at=now()
+  where id=p_id and upload_status='uploaded' and storage_url is not null
+  returning to_jsonb(azmet_tv_clip_library.*) into v_result;
+  if v_result is null then raise exception 'Yüklenmiş klip kaydı bulunamadı.' using errcode='22023'; end if;
+  return v_result;
+end;
+$$;
+revoke all on function public.azmet_tv_admin_clip_metadata_update(text,uuid,jsonb,numeric) from public;
+grant execute on function public.azmet_tv_admin_clip_metadata_update(text,uuid,jsonb,numeric) to anon, authenticated;
+
+create or replace function public.azmet_tv_admin_clip_analysis_status(
+  p_token text,p_id uuid,p_status text,p_error text default ''
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare v_hash text; v_result jsonb;
+begin
+  select token_hash into v_hash from public.azmet_tv_admin_secrets where id=1;
+  if p_token is null or v_hash is null or
+     v_hash <> encode(extensions.digest(convert_to(p_token,'UTF8'),'sha256'),'hex') then
+    raise exception 'Yetkisiz yönetim isteği.' using errcode='42501';
+  end if;
+  if p_status not in ('pending','analyzing','failed') then
+    raise exception 'Geçersiz analiz durumu.' using errcode='22023';
+  end if;
+  update public.azmet_tv_clip_library
+  set analysis_status=p_status, analysis_error=left(coalesce(p_error,''),500)
+  where id=p_id and upload_status='uploaded'
+  returning to_jsonb(azmet_tv_clip_library.*) into v_result;
+  return coalesce(v_result,'{}'::jsonb);
+end;
+$$;
+revoke all on function public.azmet_tv_admin_clip_analysis_status(text,uuid,text,text) from public;
+grant execute on function public.azmet_tv_admin_clip_analysis_status(text,uuid,text,text) to anon, authenticated;
