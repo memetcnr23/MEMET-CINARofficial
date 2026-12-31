@@ -17,9 +17,48 @@ function key() { return process.env.AZMET_AI_API_KEY || ""; }
 function systemPrompt() {
   return "Sen AzMet AI'sın: müzik, görsel sanat, video klip üretimi, yaratıcı yönetmenlik, marka tasarımı ve genel bilgi alanlarında çalışan bağımsız yaratıcı asistansın. Türkçe yanıt ver; kullanıcı başka dil isterse o dili kullan. Doğrudan, dürüst, yaratıcı ve üretim odaklı ol. Bilmediğin şeyi uydurma. Görsel ve video üretimlerinde kullanıcının verdiği marka ve yüz referanslarını koru; hak ihlali veya yanıltıcı gerçek görüntü iddialarından kaçın.";
 }
-async function providerError(response: Response) {
+async function providerError(response: Response, feature: "chat" | "image" | "video" = "chat") {
   const body = await response.json().catch(() => ({}));
-  return String(body.error?.message || body.message || "Yaratıcı istek tamamlanamadı.").slice(0, 600);
+  const raw = String(body.error?.message || body.message || "Yaratıcı istek tamamlanamadı.");
+  const text = raw.toLowerCase();
+  const freeQuotaZero = text.includes("generate_content_free_tier") &&
+    /limit\\s*[:=]\\s*0/.test(raw);
+  if (response.status === 429 && freeQuotaZero && feature === "image") {
+    return "Görsel üretimi bu Google AI Studio projesinde ücretsiz kotaya açık değil (limit: 0). AI Studio'da faturalandırmayı etkinleştirip ücretli projeye bağlı bir API anahtarı kullanmalısın. Sohbet özelliği bundan bağımsızdır.";
+  }
+  if (response.status === 429 && freeQuotaZero) {
+    return "Bu model için API projesinin ücretsiz kullanım kotası 0. Sohbet için yedek modeller de denendi; AI Studio'da proje kotanı ve faturalandırmayı kontrol et.";
+  }
+  if (response.status === 429) return "AzMet AI kullanım kotasına ulaştı. Bir süre sonra yeniden dene veya AI Studio'daki kullanım limitlerini kontrol et.";
+  if (response.status === 503 || /high demand|temporarily unavailable|overloaded/.test(text)) {
+    return feature === "chat" ? "Ana sohbet modeli şu anda yoğun. Yedek modeller de yanıt veremedi; biraz sonra tekrar dene." : "Üretim modeli şu anda yoğun. Biraz sonra tekrar dene.";
+  }
+  if (response.status === 401 || response.status === 403) {
+    return "AzMet AI API anahtarı bu işlem için yetkili değil. Vercel'deki AZMET_AI_API_KEY değerinin doğru Google AI Studio projesine ait olduğunu kontrol et.";
+  }
+  return raw.slice(0, 420);
+}
+
+async function generateChatWithFallback(contents: any[]) {
+  const models = [TEXT_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+  let lastResponse: Response | null = null;
+  for (let index = 0; index < models.length; index++) {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + models[index] + ":generateContent", {
+      method: "POST",
+      headers: { "x-goog-api-key": key(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt() }] },
+        contents,
+        generationConfig: { temperature: 0.65, maxOutputTokens: 4096 }
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(90000)
+    });
+    if (response.ok) return { response, model: models[index] };
+    lastResponse = response;
+    if (![429, 500, 502, 503, 504].includes(response.status)) break;
+  }
+  return { response: lastResponse!, model: "" };
 }
 function extractParts(body: any) {
   const parts = body?.candidates?.[0]?.content?.parts;
@@ -80,20 +119,12 @@ export async function POST(request: Request) {
       const parts: any[] = [];
       if (image?.data && image.mimeType) parts.push({ inline_data: { mime_type: image.mimeType, data: image.data } });
       parts.push({ text: prompt });
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + TEXT_MODEL + ":generateContent", {
-        method: "POST",
-        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt() }] },
-          contents: [...history, { role: "user", parts }],
-          generationConfig: { temperature: 0.65, maxOutputTokens: 4096 }
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(90000)
-      });
-      if (!response.ok) return json({ error: await providerError(response) }, response.status);
-      const result = await response.json();
-      return json({ ok: true, text: extractParts(result).map((x: any) => x.text || "").filter(Boolean).join("\n").trim() || "Yanıt üretilemedi." });
+      const chat = await generateChatWithFallback([...history, { role: "user", parts }]);
+      if (!chat.response.ok) return json({ error: await providerError(chat.response, "chat") }, chat.response.status);
+      const result = await chat.response.json();
+      const answer = extractParts(result).map((x: any) => x.text || "").filter(Boolean).join("\n").trim();
+      if (!answer) return json({ error: "Sohbet modeli boş yanıt verdi. Tekrar deneyebilirsin." }, 502);
+      return json({ ok: true, text: answer, model: chat.model, fallbackUsed: chat.model !== TEXT_MODEL });
     }
 
     if (mode === "image") {
@@ -110,7 +141,7 @@ export async function POST(request: Request) {
         cache: "no-store",
         signal: AbortSignal.timeout(180000)
       });
-      if (!response.ok) return json({ error: await providerError(response) }, response.status);
+      if (!response.ok) return json({ error: await providerError(response, "image") }, response.status);
       const result = await response.json();
       const output = extractParts(result).find((x: any) => x.inline_data?.data || x.inlineData?.data);
       if (!output) return json({ error: "Görsel modeli metin yanıtı verdi ancak görsel dosyası üretmedi." }, 502);
@@ -141,7 +172,7 @@ export async function POST(request: Request) {
         cache: "no-store",
         signal: AbortSignal.timeout(180000)
       });
-      if (!response.ok) return json({ error: await providerError(response) }, response.status);
+      if (!response.ok) return json({ error: await providerError(response, "video") }, response.status);
       let result = await response.json();
       for (let attempt = 0; attempt < 34 && (result.status === "in_progress" || result.status === "queued"); attempt++) {
         await new Promise(resolve => setTimeout(resolve, 4000));
