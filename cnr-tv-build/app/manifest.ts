@@ -17,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/azmet-symbol.webp",
         sizes: "any",
         type: "image/webp",
-        purpose: "any maskable"
+        purpose: "any"
       }
     ]
   };
