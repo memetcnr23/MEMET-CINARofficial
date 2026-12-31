@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title: "AzMet TV® | Ritmin Adresi",
   description: "AzMet TV® — 7/24 dijital müzik televizyonu. Canlı yayın, programlar, müzik listeleri, sanatçılar ve klip arşivi.",
   applicationName: "AzMet TV®",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "AzMet TV", statusBarStyle: "black-translucent" },
   icons: { icon: "/azmet-symbol.webp" }
 };
 
