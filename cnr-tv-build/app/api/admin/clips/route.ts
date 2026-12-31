@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { del } from "@vercel/blob";
 import { isAdminSession } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,34 @@ function safeBlobUrl(value: unknown) {
   } catch {
     return "";
   }
+}
+
+async function manageRpc(action: "update" | "delete", payload: { id: string; artist?: string; song_title?: string }) {
+  const cfg = config();
+  if (!cfg) throw new Error("CLIP_LIBRARY_SERVER_CONFIG_MISSING");
+  const response = await fetch(cfg.url + "/rpc/azmet_tv_admin_clip_manage", {
+    method: "POST",
+    headers: {
+      apikey: cfg.key,
+      Authorization: "Bearer " + cfg.key,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      p_action: action,
+      p_token: cfg.token,
+      p_id: payload.id,
+      p_artist: payload.artist || null,
+      p_song_title: payload.song_title || null
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000)
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    console.error("AzMet clip management RPC failed:", response.status, raw.slice(0, 300));
+    throw new Error("Klip kaydı veritabanında güncellenemedi.");
+  }
+  return raw ? JSON.parse(raw) : null;
 }
 
 async function rpc(action: string, payload: Record<string, unknown> = {}) {
@@ -78,6 +107,19 @@ export async function POST(request: Request) {
   try {
     const body = await request.json() as Record<string, unknown>;
     const action = typeof body.action === "string" ? body.action : "";
+
+    if (action === "update_metadata") {
+      const id = body.id;
+      const artist = typeof body.artist === "string" ? body.artist.trim().slice(0, 120) : "";
+      const songTitle = typeof body.song_title === "string" ? body.song_title.trim().slice(0, 180) : "";
+      if (!isUuid(id) || !artist || !songTitle) {
+        return reply({ error: "Sanatçı adı ve şarkı adı boş bırakılamaz." }, 400);
+      }
+      const item = await manageRpc("update", { id, artist, song_title: songTitle });
+      return item
+        ? reply({ ok: true, item })
+        : reply({ error: "Düzenlenecek klip kaydı bulunamadı." }, 404);
+    }
 
     if (action === "init") {
       const title = typeof body.title === "string" ? body.title.trim().slice(0, 180) : "";
@@ -135,6 +177,40 @@ export async function POST(request: Request) {
     return reply({ error: "Desteklenmeyen işlem." }, 400);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Klip işlemi tamamlanamadı.";
+    return reply({ error: message }, 502);
+  }
+}
+
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminSession())) return reply({ error: "Yönetici oturumu gerekli." }, 401);
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const id = body.id;
+    if (!isUuid(id)) return reply({ error: "Geçersiz klip kimliği." }, 400);
+
+    const items = await rpc("list");
+    const item = Array.isArray(items) ? items.find((entry: Record<string, unknown>) => entry.id === id) : null;
+    if (!item) return reply({ error: "Silinecek klip bulunamadı." }, 404);
+
+    const storageUrl = safeBlobUrl(item.storage_url);
+    if (item.storage_url && !storageUrl) {
+      return reply({ error: "Video adresi doğrulanamadı. Kayıt güvenlik nedeniyle silinmedi." }, 409);
+    }
+    if (storageUrl) {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        return reply({ error: "Blob silme anahtarı eksik. Video dosyası silinmedi; BLOB_READ_WRITE_TOKEN ayarını kontrol et." }, 503);
+      }
+      await del(storageUrl);
+    }
+
+    const deleted = await manageRpc("delete", { id });
+    if (!deleted) {
+      return reply({ error: "Video dosyası silindi ancak veritabanı kaydı bulunamadı. Listeyi yenileyip kontrol et." }, 409);
+    }
+    return reply({ ok: true, item: deleted });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Klip silinemedi.";
     return reply({ error: message }, 502);
   }
 }
