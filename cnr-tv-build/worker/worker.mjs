@@ -47,13 +47,38 @@ function activeSchedule(state){
  matches.sort((a,b)=>String(b.local_start_time).localeCompare(String(a.local_start_time))||(a.priority||100)-(b.priority||100));
  return matches[0]||null;
 }
+function dailyShuffle(items,dateKey){
+ const text=String(dateKey||new Date().toISOString().slice(0,10));
+ let seed=2166136261;
+ for(let i=0;i<text.length;i++){seed^=text.charCodeAt(i);seed=Math.imul(seed,16777619);}
+ const result=[...items];
+ for(let i=result.length-1;i>0;i--){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const j=seed%(i+1);[result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
 function scheduledAssets(state){
- const all=(state.assets||[]).filter(a=>a.is_active&&["cleared","not_required"].includes(a.license_status));
+ const licensedAssets=(state.assets||[]).filter(a=>a.is_active&&["cleared","not_required"].includes(a.license_status));
+ const internalClips=dailyShuffle((state.clips||[])
+  .filter(c=>c.is_active!==false&&c.upload_status==="uploaded"&&typeof c.storage_url==="string"&&c.storage_url.startsWith("https://"))
+  .map(c=>({
+   id:c.id,
+   title:String(c.song_title||c.title||"Müzik klibi"),
+   artist:String(c.artist||""),
+   song_title:String(c.song_title||""),
+   playback_url:c.storage_url,
+   duration_seconds:Number(c.duration_seconds)||0,
+   license_status:"cleared",
+   asset_type:"music_video",
+   source:"internal_clip_library"
+  })),new Date().toISOString().slice(0,10));
+ const all=internalClips.length?internalClips:licensedAssets;
  const slot=activeSchedule(state);if(!slot)return all;
- if(slot.slot_type==="asset"&&slot.asset_id){const found=all.find(a=>a.id===slot.asset_id);return found?[found]:all;}
+ if(slot.slot_type==="asset"&&slot.asset_id){const found=licensedAssets.find(a=>a.id===slot.asset_id);return found?[found]:all;}
  if(slot.slot_type==="ad_break"&&slot.ad_break_id){
   const ad=(state.ad_breaks||[]).find(x=>x.id===slot.ad_break_id&&x.is_active);
-  if(ad&&Array.isArray(ad.asset_ids)){const selected=ad.asset_ids.map(id=>all.find(a=>a.id===id)).filter(Boolean);if(selected.length)return selected;}
+  if(ad&&Array.isArray(ad.asset_ids)){const selected=ad.asset_ids.map(id=>licensedAssets.find(a=>a.id===id)).filter(Boolean);if(selected.length)return selected;}
   return all;
  }
  if(slot.slot_type==="program"&&slot.program_id){
