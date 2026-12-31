@@ -78,11 +78,10 @@ function scheduledAssets(state){
   })),new Date().toISOString().slice(0,10));
 }
 function getDailyPlaybackPosition(queue,date=new Date()){
- const parts=istanbulParts(date);
  const durations=queue.map(asset=>Math.max(60,Number(asset.duration_seconds)||240));
  const total=durations.reduce((sum,value)=>sum+value,0);
- const sinceMidnight=(Number(parts.hour)*3600)+(Number(parts.minute)*60)+date.getSeconds();
- let position=total>0?sinceMidnight%total:0;
+ const sinceUtcMidnight=(date.getUTCHours()*3600)+(date.getUTCMinutes()*60)+date.getUTCSeconds();
+ let position=total>0?sinceUtcMidnight%total:0;
  let index=0;
  while(index<durations.length-1&&position>=durations[index]){
   position-=durations[index];index++;
