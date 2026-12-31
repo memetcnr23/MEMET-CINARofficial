@@ -98,7 +98,7 @@ export default function AzMetAI() {
   return <div className="azmet-ai-page">
     <aside className={drawer?"azmet-ai-sidebar is-open":"azmet-ai-sidebar"}>
       <div className="azmet-ai-sidebar-head">
-        <img src="/azmet-ai-logo-v2.webp" alt="AzMet AI"/>
+        <img src="/azmet-ai-logo-v2.webp" alt="AzMet AI" width={360} height={270} loading="eager" decoding="async"/>
         <button className="azmet-ai-icon-button azmet-ai-mobile-close" onClick={()=>setDrawer(false)} aria-label="Menüyü kapat"><X size={18}/></button>
       </div>
       <button className="azmet-ai-new" onClick={()=>{setMessages([]);setPrompt("");setAttachment(null);setError("");setDrawer(false);}}>
@@ -124,7 +124,7 @@ export default function AzMetAI() {
       </header>
 
       {messages.length===0 ? <section className="azmet-ai-welcome">
-        <div className="azmet-ai-logo-stage"><img src="/azmet-ai-logo-v2.webp" alt="AzMet AI"/></div>
+        <div className="azmet-ai-logo-stage"><img src="/azmet-ai-logo-v2.webp" alt="AzMet AI" width={360} height={270} loading="eager" decoding="async"/></div>
         <span className="azmet-ai-kicker"><i/> YOUR CREATIVE INTELLIGENCE</span>
         <h1>Hayal et.<br/><em>AzMet'e bırak.</em></h1>
         <p>Fikirlerini konuşmaya, görsele ve hareketli sahnelere dönüştüren yaratıcı çalışma alanın.</p>
