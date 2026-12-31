@@ -87,10 +87,10 @@ export default function AzMetAI() {
       };
       setMessages(prev=>[...prev,assistantMessage]);
       if(body.mediaUrl)setNotice("Üretim tamamlandı ve kişisel AzMet AI arşivine kaydedildi.");
+      else if(body.fallbackUsed)setNotice("Ana model yoğundu; AzMet AI otomatik olarak yedek sohbet modeline geçti.");
       setAttachment(null);
     }catch(e){
-      setError(e instanceof Error?e.message:"Bir bağlantı hatası oluştu.");
-      setMessages(prev=>[...prev,{id:crypto.randomUUID(),role:"assistant",text:"İsteği tamamlayamadım. Hata ayrıntısını kontrol edip tekrar deneyebilirsin.",time:new Date().toISOString()}]);
+      setError(e instanceof Error?e.message.slice(0,420):"AzMet AI bağlantısı şu anda yanıt vermiyor.");
     }finally{setLoading(false);}
   }
 
