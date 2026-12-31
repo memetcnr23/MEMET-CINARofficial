@@ -867,6 +867,14 @@ export default function BroadcastApp() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: activeClipId, duration_seconds: Math.round(actualDuration) })
+        }).then(async () => {
+          const response = await fetch("/api/now-playing", { cache: "no-store" });
+          if (!response.ok) return;
+          const data = await response.json() as NowPlaying;
+          const serverTime = Date.parse(data.serverTime);
+          if (Number.isFinite(serverTime)) serverClockOffsetMsRef.current = serverTime - Date.now();
+          setNowPlaying(data);
+          setClock(new Date());
         }).catch(() => undefined);
       }
       setPlayerReady(true);
