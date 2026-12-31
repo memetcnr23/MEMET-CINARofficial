@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Activity, ArrowDown, ArrowUpRight, Check, Film, ImagePlus, LoaderCircle, MessageCircle, Plus, Send, Sparkles, WandSparkles, X } from "lucide-react";
+import { Activity, ArrowUpRight, Check, Film, ImagePlus, LoaderCircle, MessageCircle, Plus, Send, Sparkles, WandSparkles, X } from "lucide-react";
 
 type Mode = "chat" | "image" | "video" | "animate";
 type Attachment = { mimeType: string; data: string; name: string; preview: string };
@@ -95,7 +95,7 @@ export default function AzMetAI() {
   }
 
   const activeMode=modes.find(m=>m.id===mode)!;
-  return <main className="azmet-ai-page">
+  return <div className="azmet-ai-page">
     <aside className={drawer?"azmet-ai-sidebar is-open":"azmet-ai-sidebar"}>
       <div className="azmet-ai-sidebar-head">
         <img src="/azmet-ai-logo.webp" alt="AzMet AI"/>
@@ -169,5 +169,5 @@ export default function AzMetAI() {
         <p className="azmet-ai-disclaimer">AzMet AI içerikleri yapay zekâ tarafından üretilir. Önemli bilgi ve yayın metaverilerini kullanmadan önce kontrol et.</p>
       </section>
     </section>
-  </main>;
+  </div>;
 }
