@@ -35,7 +35,7 @@ export async function GET() {
       "        const artistFitRatio = wArtist > 0 ? Math.min(1, artistTextLaneW / wArtist) : 1;",
       "        dom.txtArtist.style.fontSize = `${Math.max(6, 32 * artistFitRatio).toFixed(2)}px`;",
       artistFitMarker
-    ].join("\\n");
+    ].join("\n");
     if (!html.includes(artistFitMarker)) {
       throw new Error("Artist text fitting hook was not found in the original overlay");
     }
@@ -47,7 +47,7 @@ export async function GET() {
       "        const songTextLaneW = Math.max(54, state.songRibbonWidth - (60 + 28 + 12 + 9 + 18));",
       "        const songFitRatio = wSong > 0 ? Math.min(1, songTextLaneW / wSong) : 1;",
       "        dom.txtSong.style.fontSize = `${Math.max(6, 18 * songFitRatio).toFixed(2)}px`;"
-    ].join("\\n");
+    ].join("\n");
     if (!html.includes(songFitMarker)) {
       throw new Error("Song text fitting hook was not found in the original overlay");
     }
