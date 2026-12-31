@@ -129,12 +129,15 @@ export async function POST(request: Request) {
         : "Create a polished original music-video or cinematic video clip based on this creative brief: " + prompt });
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+        headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
         body: JSON.stringify({
           model: VIDEO_MODEL,
           input,
           response_format: { type: "video", duration: "6s", resolution: "720p", aspect_ratio: "16:9" },
-          store: false
+          generation_config: { video_config: { task: mode === "animate" ? "image_to_video" : "text_to_video" } },
+          background: false,
+          store: false,
+          stream: false
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(180000)
