@@ -1,6 +1,6 @@
 # AzMet TV® — Sürekli yayın ve kayıt servisi
 
-Bu klasör, web uygulamasından bağımsız çalışan FFmpeg yayın worker'ını ve MediaMTX yayın kaynağını içerir. Uygulama veya tarayıcı kapansa da bu container çalıştığı sürece yayın ve kayıt devam eder.
+Bu klasör, AzMet TV kalıcı klip kütüphanesindeki MP4 dosyalarını YouTube kullanmadan oynatan FFmpeg yayın worker'ını ve MediaMTX yayın kaynağını içerir. Uygulama veya tarayıcı kapansa da sürekli çalışan bu container yayını sürdürür.
 
 ## Gereksinimler
 
@@ -25,7 +25,7 @@ Bu klasör, web uygulamasından bağımsız çalışan FFmpeg yayın worker'ın�
 
 ## Yayın ve kayıt davranışı
 
-- Worker yalnızca cleared veya not_required lisans durumundaki etkin medya öğelerini oynatır.
+- Worker yalnızca AzMet TV klip kütüphanesindeki etkin ve yüklemesi tamamlanmış videoları oynatır. Klipleri her gün aynı deterministik rastgele sıraya koyar; aynı UTC saatinde web oynatıcısı ve worker aynı klibe, aynı saniyeye hizalanır. YouTube katalogları veya iframe oynatıcısı bu yayın kaynağında kullanılmaz.
 - Etkin haftalık slotta medya veya reklam kuşağı tanımlanmışsa slot içeriğini, aksi durumda lisansı uygun medya listesini kullanır.
 - FFmpeg kaynak videoyu 1920×1080 çıkışa dönüştürür, kanal metin logosunu ve alt bandı görüntüye işler, RTMP ile MediaMTX'e gönderir.
 - MediaMTX aynı yayın kaynağını HLS olarak sunar.
@@ -41,4 +41,4 @@ Bu klasör, web uygulamasından bağımsız çalışan FFmpeg yayın worker'ın�
 - Worker host'un yerel diski kalıcı olmalıdır. Upload tamamlanmadan dosyalar silinmez. Günlük kayıt MP4, saatlik kesitler ayrı MP4 olarak kaydedilir.
 - 24 saat 5 Mbit/s ortalama video yaklaşık 54 GB/gün, 30 günde yaklaşık 1.62 TB ham depolama üretir. Gerçek boyut bitrate, codec ve içerik yapısına bağlıdır.
 
-Bu kaynak dosyalarını repoya eklemek tek başına worker'ı başlatmaz. Önce veritabanı, gizli değişkenler, Blob ve sürekli çalışan host kurulmalıdır.
+Bu kaynak dosyalarını repoya eklemek worker'ı başlatmaz. Gerçek 7/24 yayın ve kayıt için Docker Compose dosyası, kalıcı disk ve MediaMTX ile birlikte sürekli açık Linux sunucusunda çalıştırılmalıdır. Vercel sunucusuz işlevleri tek başına sürekli FFmpeg süreci çalıştırmaz.
