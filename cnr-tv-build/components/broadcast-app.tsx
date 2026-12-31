@@ -3,6 +3,7 @@
 import Image from "next/image";
 import AdPlacement from "@/components/ad-placement";
 import PublicComments from "@/components/public-comments";
+import AzMetAI from "@/components/azmet-ai";
 import ProfilePortal from "@/components/profile-portal";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -145,6 +146,7 @@ const navItems = [
   { label: "İletişim", href: "/iletisim", icon: Camera },
   { label: "Klip Arşivi", href: "/klip-arsivi", icon: Disc3 },
   { label: "Haberler", href: "/haberler", icon: Newspaper },
+  { label: "AzMet AI", href: "/azmet-ai", icon: Sparkles },
   { label: "Yorumlar", href: "/yorumlar", icon: MessageCircle },
   { label: "Hava Durumu", href: "/hava-durumu", icon: CloudSun },
   { label: "Etkinlikler", href: "/etkinlikler", icon: CalendarRange },
@@ -328,7 +330,7 @@ export default function BroadcastApp() {
   const supportedPaths = new Set([
     "/", "/canli-yayin", "/yayin-akisi", "/programlar", "/muzik-listeleri",
     "/sanatcilar", "/klip-arsivi", "/istatistikler", "/hava-durumu", "/haberler",
-    "/etkinlikler", "/yorumlar", "/iletisim", "/hakkimizda", "/gizlilik-politikasi",
+    "/etkinlikler", "/yorumlar", "/azmet-ai", "/iletisim", "/hakkimizda", "/gizlilik-politikasi",
     "/cerez-politikasi", "/kullanim-kosullari", "/reklam-ve-gelir", "/profil"
   ]);
   // TV browsers sometimes restore stale or malformed deep links. Always recover to the home screen.
@@ -381,6 +383,7 @@ export default function BroadcastApp() {
   const [clock, setClock] = useState(() => new Date(0));
   const [weatherData, setWeatherData] = useState<{temperature:number;apparent:number;humidity:number;wind:number;code:number;high:number;low:number}|null>(null);
   const [weatherError, setWeatherError] = useState("");
+  const [weatherForecast, setWeatherForecast] = useState<Array<{date:string;high:number;low:number;code:number}>>([]);
   const [marketData, setMarketData] = useState<MarketData | null>(null);
   const [marketError, setMarketError] = useState("");
   const [newsArticles, setNewsArticles] = useState<Array<{title:string;summary:string;url:string;image:string|null;source:string;category:string;publishedAt:string}>>([]);
@@ -698,7 +701,11 @@ export default function BroadcastApp() {
         const response = await fetch("/api/weather?lat=38.3554&lon=38.3095", { cache: "no-store" });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Meteoroloji verisi alınamadı.");
-        if (!cancelled) { setWeatherData({ temperature:data.current.temperature_2m, apparent:data.current.apparent_temperature, humidity:data.current.relative_humidity_2m, wind:data.current.wind_speed_10m, code:data.current.weather_code, high:data.daily.temperature_2m_max[0], low:data.daily.temperature_2m_min[0] }); setWeatherError(""); }
+        if (!cancelled) {
+          setWeatherData({ temperature:data.current.temperature_2m, apparent:data.current.apparent_temperature, humidity:data.current.relative_humidity_2m, wind:data.current.wind_speed_10m, code:data.current.weather_code, high:data.daily.temperature_2m_max[0], low:data.daily.temperature_2m_min[0] });
+          setWeatherForecast((data.daily?.time || []).map((date:string,index:number)=>({date,high:Number(data.daily.temperature_2m_max[index]),low:Number(data.daily.temperature_2m_min[index]),code:Number(data.daily.weather_code?.[index] ?? 0)})));
+          setWeatherError("");
+        }
       } catch (error) { if (!cancelled) setWeatherError(error instanceof Error ? error.message : "Hava durumu verisine ulaşılamadı."); }
     };
     void loadWeather();
@@ -1612,6 +1619,7 @@ export default function BroadcastApp() {
         <div className="weather-range"><span>Günün en yükseği <b>{Math.round(weatherData.high)}°</b></span><span>Günün en düşüğü <b>{Math.round(weatherData.low)}°</b></span></div></> : <div className="weather-loading"><CloudSun size={54}/><b>{weatherError || "Hava durumu yükleniyor…"}</b></div>}
       </section>
       {weatherData && <div className="weather-details"><article><span>NEM</span><b>%{weatherData.humidity}</b><small>Bağıl nem</small></article><article><span>RÜZGÂR</span><b>{Math.round(weatherData.wind)} <small>km/sa</small></b><small>10 metre yükseklikte</small></article><article><span>HİSSEDİLEN</span><b>{Math.round(weatherData.apparent)}°</b><small>Algılanan sıcaklık</small></article></div>}
+      {weatherForecast.length>0 && <section className="azmet-weather-forecast"><div><span className="eyebrow">7 GÜNLÜK TAHMİN</span><h2>Önümüzdeki günler</h2></div><div className="azmet-weather-forecast-grid">{weatherForecast.map((day,index)=><article key={day.date}><small>{index===0?"BUGÜN":new Date(day.date+"T12:00:00").toLocaleDateString("tr-TR",{weekday:"short",timeZone:"Europe/Istanbul"})}</small><CloudSun size={25}/><b>{Math.round(day.high)}°</b><span>{Math.round(day.low)}°</span><em>{weatherText(day.code)}</em></article>)}</div></section>}
       <div className="weather-source"><span>CANLI METEOROLOJİ VERİSİ</span><small>Kaynak: Open-Meteo · Veriler yaklaşık 10 dakikada bir yenilenir.</small>{weatherError && <b>{weatherError}</b>}</div>
     </>;
   } else if (pathname === "/haberler") {
@@ -1633,6 +1641,8 @@ export default function BroadcastApp() {
       <AdPlacement className="cnr-ad-news-mid" slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_NEWS || ""} label="Sponsorlu içerik" format="horizontal" />
       <div className="newsroom-foot"><Bell size={20}/><div><b>Haber kaynağı şeffaflığı</b><span>Başlıklar TRT Haber, BBC News Türkçe, Anadolu Ajansı ve NTV RSS akışlarından derlenir; içeriklerin telif ve yayın sorumluluğu ilgili kaynaklara aittir.</span></div><span className="newsroom-live">EDİTORYAL</span></div>
     </>;
+  } else if (pathname === "/azmet-ai") {
+    content = <AzMetAI />;
   } else if (pathname === "/yorumlar") {
     content = <>
       {pageHeading("AZMET TV® · TOPLULUK", "İzleyici yorumları", "AzMet TV izleyicilerinin herkese açık yorumları. Paylaşılan yorumlar veritabanında kalıcı olarak saklanır.")}
