@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const TEXT_MODEL = "gemini-3.8-flash";
+const TEXT_MODEL = "gemini-helium";
 const IMAGE_MODEL = "gemini-3.1-flash-image";
 const VIDEO_MODEL = "gemini-omni-1.2-flash";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -40,7 +40,7 @@ async function providerError(response: Response, feature: "chat" | "image" | "vi
 }
 
 async function generateChatWithFallback(contents: any[]) {
-  const models = [TEXT_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+  const models = [TEXT_MODEL, "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
   let lastResponse: Response | null = null;
   for (let index = 0; index < models.length; index++) {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + models[index] + ":generateContent", {
